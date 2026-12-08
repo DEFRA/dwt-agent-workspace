@@ -7,6 +7,8 @@ This directory is the source. `rulesync generate` writes each skill, including `
 | Skill                                                                           | Invoke                                     | Role                                              |
 | ------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------- |
 | [get-jira-ticket](get-jira-ticket/SKILL.md)             | `/get-jira-ticket DWT-624`                 | Read one Jira issue (+ comments, GitHub, related) |
+| [add-jira-comment](add-jira-comment/SKILL.md)           | `/add-jira-comment DWTC-354`               | Draft a Jira comment, then post it after confirmation |
+| [generate-service-auth](generate-service-auth/SKILL.md) | `/generate-service-auth waste-movement-api` | Generate a Basic auth password and ACCESS_CRED value |
 | [get-jira-release](get-jira-release/SKILL.md)           | `/get-jira-release 38223`                  | Read a fix version: status, dates, stage, tickets, related work, and the note |
 | [get-pr-service-version](get-pr-service-version/SKILL.md) | `/get-pr-service-version <pr_url>`       | Resolve CDP service version from merged PR        |
 | [get-confluence-page](get-confluence-page/SKILL.md)     | `/get-confluence-page <id_or_url>`         | Read Confluence pages/folders                     |
@@ -59,7 +61,8 @@ get-jira-release
 
 ```text
 get-jira-ticket ──► get-pr-service-version
-                └──► create-jira-release (service versions in the Release Notes section)
+                ├──► create-jira-release (service versions in the Release Notes section)
+                └──► add-jira-comment
 
 get-jira-release ──► edit-jira-release
                  └──► create-jira-release

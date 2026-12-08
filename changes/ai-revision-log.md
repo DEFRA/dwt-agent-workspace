@@ -769,3 +769,33 @@ Lewis Magri, 2026-11-26 18:19 UTC
 `.rulesync/.aiignore` lists `repos/*/env.sh` instead of the three named test packs. `env.sh` directly inside any cloned repository is ignored. `env.sh.template` stays readable.
 
 Covers: `.rulesync/.aiignore`, `.rulesync/rules/rulesync.md`, `.rulesync/skills/rulesync/SKILL.md`.
+
+## 89. CDP secrets and Jira comments
+
+Lewis Magri, 2026-12-03 11:17 UTC
+
+Secret setup now lives in the CDP secrets rule. A secret is copied from the service terminal where that terminal can read it, and rolled with `mkb64` where it cannot. Prod is a roll. Ext-test is the practice run for that roll. The Jira release description rule keeps the release-note line, which names the variable, the service, and the environments and does not write the value, and points at the CDP secrets rule for how the secret is set.
+
+A Jira comment is drafted in `.tmp/jira-tickets/<KEY>/comment-draft.txt` and posted with add-jira-comment after confirmation.
+
+Covers: `.rulesync/rules/cdp-secrets.md`, `.rulesync/rules/jira-release-description.md`, `.rulesync/rules/atlassian-skills.md`, `.rulesync/rules/generated-artifacts.md`, `.rulesync/skills/add-jira-comment/SKILL.md`.
+
+## 90. Service-to-service auth is its own rule
+
+Lewis Magri, 2026-12-03 11:35 UTC
+
+The CDP secrets rule no longer says every service stores `SERVICE_AUTH_PASSWORD` and rolls it with `mkb64`. It keeps where a secret is stored, how a readable secret is copied, and that prod cannot read the current value.
+
+The service-to-service auth rule names the keys. `waste-tracking-id-backend`, `waste-movement-api`, `waste-movement-backend`, and `dwt-client-sync` check `ACCESS_CRED_*`, which is `base64(<username>=<password>)`. `waste-movement-api` and `waste-movement-backend` store a suffixed `SERVICE_AUTH_PASSWORD_<SERVICE>`. `waste-movement-external-api` and `digital-waste-tracking-admin-ui` store `SERVICE_AUTH_PASSWORD`. `waste-organisation-backend` checks a raw `WASTE_CLIENT_AUTH_*` pre-shared key, and `waste-organisation-frontend` sends `BACKEND_API_PRESHARED_KEY`.
+
+generate-service-auth prints the Basic auth pair. It does not write the values to a file.
+
+Covers: `.rulesync/rules/cdp-secrets.md`, `.rulesync/rules/service-to-service-auth.md`, `.rulesync/rules/atlassian-skills.md`, `.rulesync/skills/generate-service-auth/SKILL.md`, `.rulesync/skills/add-jira-comment/SKILL.md`, `.rulesync/skills/README.md`.
+
+## 91. External API password on the organisation backend
+
+Lewis Magri, 2026-12-03 11:42 UTC
+
+`waste-movement-external-api` sends `SERVICE_AUTH_PASSWORD` to `waste-organisation-backend` as well as to the services that check `ACCESS_CRED_*`. The organisation backend compares the raw password with a `WASTE_CLIENT_AUTH_*` value. The base64 form stays `ACCESS_CRED_WASTE_MOVEMENT_EXTERNAL_API` on `waste-tracking-id-backend`, `waste-movement-backend`, and `dwt-client-sync`.
+
+Covers: `.rulesync/rules/service-to-service-auth.md`.
