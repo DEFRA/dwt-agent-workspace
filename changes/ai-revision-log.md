@@ -799,3 +799,175 @@ Lewis Magri, 2026-12-03 11:42 UTC
 `waste-movement-external-api` sends `SERVICE_AUTH_PASSWORD` to `waste-organisation-backend` as well as to the services that check `ACCESS_CRED_*`. The organisation backend compares the raw password with a `WASTE_CLIENT_AUTH_*` value. The base64 form stays `ACCESS_CRED_WASTE_MOVEMENT_EXTERNAL_API` on `waste-tracking-id-backend`, `waste-movement-backend`, and `dwt-client-sync`.
 
 Covers: `.rulesync/rules/service-to-service-auth.md`.
+
+## 92. AGENTS.md and skills replace Rulesync
+
+Lewis Magri, 2026-12-07 10:10 UTC
+
+Shared agent instructions are the root `AGENTS.md` and `.agents/skills/`. Rulesync, its Docker image, its Git hooks, and the generated Cursor and Claude copies are removed. A skill is read when the task matches. `AGENTS.md` holds the skill index, the NWM/SPI/WOE key map, and the instructions that apply on every turn, including which secret filenames to skip and when to read `workspace-changes`.
+
+`/AGENTS.local.md` is gitignored. `AGENTS.md` is not.
+
+Covers: `AGENTS.md`, `.agents/skills/`, `.gitignore`, `.env.example`, `README.md`, `changes/done/drop-rulesync-for-agents-md.md`.
+
+## 93. Skill scripts can run Node in Docker
+
+Lewis Magri, 2026-12-07 11:49 UTC
+
+When the host has no `node`, skill scripts run through the `node-via-docker` skill. `bin/node` builds the `dwt-node` image from `node:22.23.4`, mounts the workspace at the same path, and runs `node` from the workspace root. It installs `.agents/skills/package.json` into `.agents/skills/node_modules`. That directory is gitignored. A host `node` is still used when it is installed. Service repositories under `repos/` are unchanged.
+
+Covers: `.agents/skills/node-via-docker/`, `.agents/skills/write-skill/references/skill-scripts.md`, `AGENTS.md`, `README.md`, `.gitignore`.
+
+## 94. Node in Docker is one docker run
+
+Lewis Magri, 2026-12-07 12:46 UTC
+
+`bin/node` is one `docker run` of `node:22.23.4-bookworm-slim`. It mounts the directory it was called from and sets that directory as the working directory. There is no local Dockerfile, no image build step, and no `npm install`. `.agents/skills/node_modules` stays gitignored.
+
+Covers: `.agents/skills/node-via-docker/bin/node`, `.agents/skills/node-via-docker/SKILL.md`, `.agents/skills/write-skill/references/skill-scripts.md`, `AGENTS.md`.
+
+## 95. AGENTS.md points at the skills folder
+
+Lewis Magri, 2026-12-07 13:02 UTC
+
+`AGENTS.md` no longer lists each skill. It points every agent, including Claude Code, at `.agents/skills/`. A task opens the skill whose `SKILL.md` description matches. A new or renamed skill is a folder there. `AGENTS.md` does not gain a line for it.
+
+Covers: `AGENTS.md`, `README.md`, `.agents/skills/write-skill/SKILL.md`, `.agents/skills/write-skill/references/writing-rules.md`.
+
+## 96. The GitHub organisation is DEFRA
+
+Lewis Magri, 2026-12-07 15:28 UTC
+
+`GITHUB_ORG` is removed. The organisation is DEFRA. `pr-version.sh` uses DEFRA when a pull request is given as a repository name. A clone is `seed-repos`, or `git clone` of a full SSH or HTTPS URL. Do not build a clone URL from a repository name.
+
+Covers: `.env.example`, `.agents/skills/get-pr-service-version/`, `.agents/skills/write-skill/references/atlassian-credentials.md`, `.agents/skills/git/`.
+
+## 97. Skill scripts load .env with Node
+
+Lewis Magri, 2026-12-07 15:35 UTC
+
+`loadWorkspaceEnv` calls `process.loadEnvFile` on the workspace `.env`. A variable already set in the environment is left as it is. A missing file still leaves the environment unchanged.
+
+The optional variables are removed. Jira is `https://eaflood.atlassian.net`. Confluence is `https://eaflood.atlassian.net/wiki`. Related tickets stop at 10. A release issue page is 100. A folder fetch stops at 50 pages. Search returns 25. Child pages stop at 10. A release description is markdown. Related work is Documentation. `--description-format` and `--related-work-category` still override those two on the command line.
+
+Covers: `.agents/skills/lib/env.js`, `.agents/skills/write-skill/references/atlassian-credentials.md`, `.env.example`, `README.md`, `.agents/skills/get-jira-ticket/`, `.agents/skills/get-jira-release/`, `.agents/skills/get-confluence-page/`, `.agents/skills/create-jira-release/`, `.agents/skills/edit-jira-release/`.
+
+## 98. README is the human guide and AGENTS.md follows Agent Skills
+
+Lewis Magri, 2026-12-07 15:44 UTC
+
+`README.md` is the setup guide for a person cloning this repository: prerequisites, `.env`, GitHub login, cloning team repositories, the team boards, and diagrams of setup, a request, and the workspace layout.
+
+`AGENTS.md` is the instruction file for every agent. It follows the AGENTS.md convention and [Agent Skills](https://agentskills.io/home), with the format at https://agentskills.io/specification. A task matches a skill `description`, then the agent reads that `SKILL.md` and follows its scripts and references. The sentence that named Claude Code as the agent that does not scan `.agents/skills/` is replaced by an instruction that every agent opens that folder from this file. `AGENTS.md` also states where work goes, that a Jira or Confluence write waits for confirmation, the Jira key map, the DEFRA organisation, and where the Atlassian credentials live.
+
+Covers: `AGENTS.md`, `README.md`.
+
+## 99. AGENTS.md cites files from the workspace root
+
+Lewis Magri, 2026-12-07 15:52 UTC
+
+`./AGENTS.md` cites each file and directory from the workspace root, including `./` for a file that sits at the root. Secret files stay excluded at the root and at any depth. The root copies are `./.env`, `./.env.sh`, and `./env.sh`. Templates cited there are `./.env.example` and `./repos/<name>/env.sh.template`.
+
+Covers: `./AGENTS.md`.
+
+## 100. GitHub sign-in is the github-auth skill
+
+Lewis Magri, 2026-12-07 15:59 UTC
+
+`./.agents/skills/github-auth/SKILL.md` owns signing in to GitHub with `gh`. The user runs the login in their own terminal. The agent does not start it. When `gh` is missing, that skill sends the user to `github-cli-via-docker`, which still holds the Docker login command. `get-defra-team-repos` stops for that sign-in before it calls `gh`. The README setup diagram asks the user to run this skill, then `seed-repos`.
+
+Covers: `./.agents/skills/github-auth/SKILL.md`, `./.agents/skills/github-cli-via-docker/SKILL.md`, `./.agents/skills/get-defra-team-repos/SKILL.md`, `README.md`.
+
+## 101. The README shows separate request paths for Grok and Claude Code
+
+Lewis Magri, 2026-12-07 16:03 UTC
+
+The single "how a request moves" diagram is replaced by two. Grok loads `AGENTS.md` every session and already has the skill names and descriptions from `.agents/skills/`. Claude Code loads `AGENTS.md` when the clone has no `CLAUDE.md`, from version 2.1.277. Claude Code loads skills from `.claude/skills/`, which this repository does not keep, so `AGENTS.md` sends Claude into `.agents/skills/`. Both still finish in the skill, then `.tmp/` or a draft the user confirms.
+
+Covers: `README.md`.
+
+## 102. The README lists tested agents and drops the request path
+
+Lewis Magri, 2026-12-07 16:25 UTC
+
+The "How a request moves" section, including the Grok and Claude Code diagrams, is removed from `README.md`. The README lists the agents this workspace has been used with. The list is Grok Build.
+
+Covers: `README.md`.
+
+## 103. The NWM board is 21676
+
+Lewis Magri, 2026-12-07 16:29 UTC
+
+The NWM board URL is https://eaflood.atlassian.net/jira/software/projects/DWTC/boards/21676. The previous URL was board 15782. The board name in the table stays DWT Collections Kanban.
+
+Covers: `./.agents/skills/create-jira-release/references/jira-project-names.md`, `README.md`.
+
+## 105. Interaction skills start with use-
+
+Lewis Magri, 2026-12-08 09:28 UTC
+
+A skill that says how to interact with a system, a repository, or a workflow is named `use-` plus the subject. `git` is `use-git`. `workspace-changes` is `use-workspace-changes`. `waste-tracking-phases` is `use-waste-tracking-phases`. `cdp-secrets` is `use-cdp-secrets`. The repository skills are `use-` plus the repository name. When the work is in `repos/<name>/`, the skill is `use-<name>`. `./.agents/skills/write-skill/references/writing-rules.md` lists the verbs a skill name starts with.
+
+Covers: `./AGENTS.md`, `./.agents/skills/write-skill/`, `./.agents/skills/use-git/`, `./.agents/skills/use-workspace-changes/`, `./.agents/skills/use-waste-tracking-phases/`, `./.agents/skills/use-cdp-secrets/`, `./.agents/skills/use-digital-waste-tracking-uat/`, `./.agents/skills/use-digital-waste-tracking-fe-uat/`, `./.agents/skills/use-digital-waste-tracking-perf-test/`, `./.agents/skills/use-digital-waste-tracking-docs/`.
+
+## 104. Skills and references replace rules
+
+Lewis Magri, 2026-12-07 16:33 UTC
+
+This workspace does not use rules. Extra context for a task lives in the skill and in `./.agents/skills/<name>/references/`. An instruction that applies on every turn stays in `./AGENTS.md`. Rules could be limited to files that matched a glob. Most rules applied on every turn, so that limit is not used.
+
+Covers: `./AGENTS.md`, `./.agents/skills/write-skill/references/writing-rules.md`, `README.md`.
+
+## 106. Remaining skills use the verb names
+
+Lewis Magri, 2026-12-08 09:29 UTC
+
+`github-auth` is `sign-in-github`. `github-cli-via-docker` is `run-github-cli-via-docker`. `node-via-docker` is `run-node-via-docker`. `get-pr-service-version` is `get-pull-request-service-version`. The README setup step asks for `sign-in-github`. Scripts that call `gh` or `node` through Docker use the new `bin` paths.
+
+Covers: `./.agents/skills/sign-in-github/`, `./.agents/skills/run-github-cli-via-docker/`, `./.agents/skills/run-node-via-docker/`, `./.agents/skills/get-pull-request-service-version/`, `./.agents/skills/get-defra-team-repos/SKILL.md`, `./.agents/skills/get-jira-ticket/SKILL.md`, `./.agents/skills/get-jira-release/SKILL.md`, `./.agents/skills/create-jira-release/SKILL.md`, `./.agents/skills/edit-jira-release/SKILL.md`, `./.agents/skills/write-skill/references/skill-scripts.md`, `README.md`.
+
+## 107. DEFRA_TEAM names the GitHub team
+
+Lewis Magri, 2026-12-08 09:34 UTC
+
+`DEFRA_TEAM` in `./.env` is the DEFRA GitHub team, as a name or a slug. `defraTeam()` in `./.agents/skills/lib/env.js` loads `.env` and returns it. It is empty when the variable is unset. `get-defra-team-repos` uses that value when it is set. When it is empty, one team is the source, and more than one team still uses Digital Waste Tracking.
+
+Covers: `./.env.example`, `./AGENTS.md`, `README.md`, `./.agents/skills/lib/env.js`, `./.agents/skills/get-defra-team-repos/`, `./.agents/skills/write-skill/references/atlassian-credentials.md`.
+
+## 108. DWT_TEAM is the team inside Digital Waste Tracking
+
+Lewis Magri, 2026-12-08 09:53 UTC
+
+`DEFRA_TEAM` is removed. The GitHub team for repository lists stays Digital Waste Tracking. `DWT_TEAM` in `./.env` is the person's team inside Digital Waste Tracking. GitHub does not hold those teams. `dwtTeam()` in `./.agents/skills/lib/env.js` returns it, and it is empty when the variable is unset. `get-defra-team-repos` does not read it.
+
+Covers: `./.env.example`, `./AGENTS.md`, `README.md`, `./.agents/skills/lib/env.js`, `./.agents/skills/get-defra-team-repos/`, `./.agents/skills/write-skill/references/atlassian-credentials.md`.
+
+## 109. A commit waits for an explicit ask
+
+Lewis Magri, 2026-12-08 10:54 UTC
+
+`use-git` commits only when the user explicitly says to commit in the current request. Finishing the work is not permission to commit. The agent may say the work is ready to commit and offer a message written with `commit-messages`. It runs the commit only after the user asks for it.
+
+Covers: `./.agents/skills/use-git/SKILL.md`, `./.agents/skills/use-git/references/git-branches.md`.
+
+## 110. This machine runs tools through Docker
+
+Lewis Magri, 2026-12-08 10:57 UTC
+
+`./AGENTS.local.md` says this machine avoids installing services. A tool runs through Docker when a skill provides that command. The host has no `node` and no `gh`. `node` uses `./.agents/skills/run-node-via-docker/bin/node`. `gh` uses `./.agents/skills/run-github-cli-via-docker/bin/gh`. The file is gitignored.
+
+Covers: `./AGENTS.local.md`.
+
+## 111. Repository skills leave out Jira, Confluence, and Git
+
+Lewis Magri, 2026-12-08 11:06 UTC
+
+`use-digital-waste-tracking-fe-uat`, `use-digital-waste-tracking-perf-test`, and `use-digital-waste-tracking-uat` keep how each repository is written and run. Jira, Confluence, and Git instructions are no longer in those skills.
+
+`use-digital-waste-tracking-uat` no longer says Jira and Confluence work uses the workspace skills. `references/jira-integration.md` is `references/allure-reporting.md`. Jira tags, the prompt for a ticket number, and the Jira `addAllureLink` format are gone. The Allure import, test descriptions, and `npm run report:generate` / `npm run report:clean` stay. `references/code-quality.md` says to run `npm run format` and `npm run lint`, with no commit step.
+
+`use-digital-waste-tracking-fe-uat` `references/todo-done-log.md` names the local user and the UTC time from `date -u`. It no longer names `git config --global user.name` or a commit from `git rev-parse`. `references/local-npm.md` and `references/config-and-paths.md` say do not print `env.sh`.
+
+`use-digital-waste-tracking-perf-test` `references/workflow-guide.md` says to test locally. `references/rule-structure.md` says to check the references before finishing a change to them. `references/environment-config.md` keeps real credentials in `env.sh` on the machine and no longer mentions `.gitignore` or committing `env.sh`. Generated `reports/`, `logs/`, `results/`, and `temp/` are described as generated output in `workflow-guide.md` and `environment-config.md`.
+
+Covers: `./.agents/skills/use-digital-waste-tracking-fe-uat/`, `./.agents/skills/use-digital-waste-tracking-perf-test/`, `./.agents/skills/use-digital-waste-tracking-uat/`.
