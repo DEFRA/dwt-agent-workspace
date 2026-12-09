@@ -37,11 +37,13 @@ sequenceDiagram
 
 Client-sync on 19 November 2026 does not show this minute mark. Those requests are lighter and from another day, and they do use Mongo. Larger spikes on the half hour and the hour have also been reported. The reports we have cover ten minutes, so those longer clocks are still unmeasured.
 
-Amir ran the same load locally and did not see the minute spikes. That run was one instance. Perf-test uses three. It also had no sidecars, no perf-test Mongo host, no organisation service, no tracking-id, and no proxy, so it shows the stall needs something that exists on CDP. A run of k6 from a laptop, against CDP, still showed the minute mark, so the stall is not caused by where k6 is launched.
+Amir ran the same load locally and did not see the minute spikes. That run was one instance. Perf-test uses three. It also had no sidecars, no perf-test Mongo host, no organisation service, no tracking-id, and no proxy, so it shows the stall needs something that exists on CDP. A run of k6 from a laptop, against CDP, still showed the minute mark. That run was more erratic and the tests failed. Where k6 is launched does not explain it.
+
+The same comparison with JMeter stayed within about 100ms for the external API and client-sync. k6 has no dispatch clock that lands once a minute. A later external-api image looked flat in the k6 summary, which is the view that hides this tail. The first guess was an ECS scheduled task, and CDP does not show those. The results were sent to Edin, to be raised at tech guild before asking the CDP team.
 
 ## The clock that fits
 
-These services do not emit CloudWatch metrics. Silencing their logs was the first idea, and it does not touch the 60 second clock below.
+The services on this path do not publish custom CloudWatch metrics. `waste-movement-external-api` writes its metrics as log lines, and `ENABLE_METRICS=true` in its perf-test env is not read. `waste-movement-backend` does not emit them. `waste-organisation-backend` and `waste-tracking-id-backend` define a metrics helper that nothing in the service calls. Each task still runs the CloudWatch agent, which publishes CPU, memory, and network. That is not an application metrics flush once a minute. Silencing the logs was the first idea, and it does not touch the 60 second clock below.
 
 [DEFRA/cdp-platform-documentation#519](https://github.com/DEFRA/cdp-platform-documentation/pull/519) (`spikes/cloudwatch.md`) describes a Prometheus-to-CloudWatch bridge on the Mongo host. Every 60 seconds it scrapes `http://localhost:9216/metrics`, tens of thousands of metrics. That is the documented clock on the Mongo path. It is not proved: client-sync uses Mongo and did not show the mark on 19 November.
 
