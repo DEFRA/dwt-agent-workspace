@@ -33,4 +33,4 @@ That container has no `git`. `auth login` can exit 1 with `unable to find git ex
 
 ## After sign-in
 
-[seed-repos](../seed-repos/SKILL.md) lists team repositories through `gh`, then clones with the user's GitHub SSH key. Sign-in has to be finished before that list.
+[seed-repos](../seed-repos/SKILL.md) lists team repositories through `gh`, then clones with the user's GitHub SSH key. It also clones the extra repositories named in that skill. Sign-in has to be finished before that list.
