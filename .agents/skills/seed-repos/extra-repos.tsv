@@ -1,0 +1,6 @@
+# name	ssh_url
+# Outside the DEFRA team. An existing checkout is pulled.
+# cdp-documentation: how to use CDP.
+# cdp-platform-documentation: CDP Platform team documentation.
+cdp-documentation	git@github.com:DEFRA/cdp-documentation.git
+cdp-platform-documentation	git@github.com:DEFRA/cdp-platform-documentation.git

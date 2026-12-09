@@ -1,6 +1,6 @@
 # Git
 
-This workspace root is the git repository `dwt-agent-workspace`. Service repositories live in `repos/`, which is gitignored. The GitHub organisation is DEFRA. `get-defra-team-repos` saves the logged-in user's DEFRA team repositories. `seed-repos` clones that list into `repos/` and leaves a repository that is already there. Any other clone is `git clone` of a full SSH or HTTPS URL. Do not build a clone URL from a repository name.
+This workspace root is the git repository `dwt-agent-workspace`. Service repositories live in `repos/`, which is gitignored. The GitHub organisation is DEFRA. `get-defra-team-repos` saves the logged-in user's DEFRA team repositories. `seed-repos` clones that list into `repos/` and leaves a team repository that is already there. It also clones the repositories in its extra list, and pulls an extra repository that is already there. Any other clone is `git clone` of a full SSH or HTTPS URL. Do not build a clone URL from a repository name.
 
 [writing-rules](../../write-skill/references/writing-rules.md) says the workspace instructions do not apply to a directory under `repos/`. A command for one of those repositories runs inside `repos/<name>`. Follow that repository.
 
