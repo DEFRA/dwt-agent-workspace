@@ -57,7 +57,7 @@ Create the token with "Create API token", not a scoped token, so it covers Jira 
 
 Ask the agent to run the [sign-in-github](.agents/skills/sign-in-github/SKILL.md) skill. You finish the login in your own terminal. There is no GitHub token in `.env`. When `gh` is not installed, that skill uses Docker.
 
-After `gh` is signed in, ask the agent to run the [seed-repos](.agents/skills/seed-repos/SKILL.md) skill. The agent asks GitHub for your teams, saves the list, then clones each SSH URL into `repos/`. Cloning uses your SSH key. A repository already in `repos/` is left as it is. With one GitHub team, that team is the list. With more than one, the list is the team named Digital Waste Tracking.
+After `gh` is signed in, ask the agent to run the [seed-repos](.agents/skills/seed-repos/SKILL.md) skill. The agent asks GitHub for your teams, saves the list, then clones each SSH URL into `repos/`. Cloning uses your SSH key. A team repository already in `repos/` is left as it is. With one GitHub team, that team is the list. With more than one, the list is the team named Digital Waste Tracking. The same run also clones two repositories outside that team: `cdp-documentation` (how to use CDP) and `cdp-platform-documentation` (CDP Platform team documentation). When either checkout is already in `repos/`, the seed pulls it. Do not push to them.
 
 If your agent does not load `AGENTS.md` on its own, ask it to read that file before it reads or searches the workspace.
 
@@ -80,7 +80,7 @@ flowchart TB
 | `.agents/skills/` | The skills. Each skill is a folder with a `SKILL.md`. |
 | `.env` | Your Atlassian email and token. Gitignored. |
 | `.tmp/` | Fetches and drafts. Gitignored. |
-| `repos/` | Cloned DEFRA team repositories. Gitignored. |
+| `repos/` | Cloned DEFRA team repositories, `cdp-documentation`, and `cdp-platform-documentation`. Gitignored. |
 | `changes/` | Notes for work that spans repositories, and for a repository that does not keep its own `changes/` folder. |
 | `AGENTS.local.md` | Notes that are true only on this machine. Gitignored. |
 
@@ -110,7 +110,7 @@ A merged pull request in a service repository mints a CDP service version. Ask f
 - Comment on a Jira ticket. You confirm the draft before it is posted.
 - Fetch a Confluence page or folder, or search the wiki. You confirm a draft before it is published.
 - Resolve the CDP service version minted by a merged pull request.
-- Run the [seed-repos](.agents/skills/seed-repos/SKILL.md) skill to list the DEFRA team repositories you can see and clone any that are missing into `repos/`.
+- Run the [seed-repos](.agents/skills/seed-repos/SKILL.md) skill to list the DEFRA team repositories you can see, clone any that are missing into `repos/`, and clone or pull `cdp-documentation` and `cdp-platform-documentation`.
 
 Read the files under `.tmp/` when you want the raw ticket, release, or page.
 
