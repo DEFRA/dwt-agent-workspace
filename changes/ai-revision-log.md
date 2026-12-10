@@ -972,23 +972,7 @@ Lewis Magri, 2026-12-08 11:06 UTC
 
 Covers: `./.agents/skills/use-digital-waste-tracking-fe-uat/`, `./.agents/skills/use-digital-waste-tracking-perf-test/`, `./.agents/skills/use-digital-waste-tracking-uat/`.
 
-## 112. Seed clones cdp-documentation
-
-Lewis Magri, 2026-12-09 16:10 UTC
-
-`seed-repos` clones the DEFRA team list and the repositories in `./.agents/skills/seed-repos/extra-repos.tsv`. That file names `cdp-documentation` (`git@github.com:DEFRA/cdp-documentation.git`), documentation on how to use CDP. It is outside the DEFRA team. A missing checkout is cloned. An existing checkout is updated with `git pull --ff-only`. A team repository that is already under `repos/` is still left as it is. `use-cdp-documentation` says to pull that checkout and not to push. On this machine the checkout is `repos/cdp-documentation` on `main`.
-
-Covers: `./.agents/skills/seed-repos/`, `./.agents/skills/use-cdp-documentation/SKILL.md`, `./.agents/skills/use-git/SKILL.md`, `./.agents/skills/use-git/references/git-branches.md`, `./.agents/skills/sign-in-github/SKILL.md`, `README.md`, `changes/done/seed-cdp-documentation.md`, `./AGENTS.local.md`.
-
-## 113. Seed clones cdp-platform-documentation
-
-Lewis Magri, 2026-12-09 16:23 UTC
-
-`extra-repos.tsv` also names `cdp-platform-documentation` (`git@github.com:DEFRA/cdp-platform-documentation.git`). It is documentation for the CDP Platform team: runbooks, alerts, and how the platform is built. For how to use CDP, `cdp-documentation` is the checkout to read. A missing checkout is cloned. An existing checkout is pulled with `git pull --ff-only`. `use-cdp-platform-documentation` says to pull that checkout and not to push. On this machine the checkout is `repos/cdp-platform-documentation` on `main`.
-
-Covers: `./.agents/skills/seed-repos/`, `./.agents/skills/use-cdp-documentation/SKILL.md`, `./.agents/skills/use-cdp-platform-documentation/SKILL.md`, `./.agents/skills/use-git/SKILL.md`, `./.agents/skills/use-git/references/git-branches.md`, `README.md`, `changes/done/seed-cdp-platform-documentation.md`, `./AGENTS.local.md`.
-
-## 114. Open config changes link to the pull request
+## 112. Open config changes link to the pull request
 
 Lewis Magri, 2026-12-10 11:31 UTC
 
