@@ -971,3 +971,27 @@ Lewis Magri, 2026-12-08 11:06 UTC
 `use-digital-waste-tracking-perf-test` `references/workflow-guide.md` says to test locally. `references/rule-structure.md` says to check the references before finishing a change to them. `references/environment-config.md` keeps real credentials in `env.sh` on the machine and no longer mentions `.gitignore` or committing `env.sh`. Generated `reports/`, `logs/`, `results/`, and `temp/` are described as generated output in `workflow-guide.md` and `environment-config.md`.
 
 Covers: `./.agents/skills/use-digital-waste-tracking-fe-uat/`, `./.agents/skills/use-digital-waste-tracking-perf-test/`, `./.agents/skills/use-digital-waste-tracking-uat/`.
+
+## 112. Seed clones cdp-documentation
+
+Lewis Magri, 2026-12-09 16:10 UTC
+
+`seed-repos` clones the DEFRA team list and the repositories in `./.agents/skills/seed-repos/extra-repos.tsv`. That file names `cdp-documentation` (`git@github.com:DEFRA/cdp-documentation.git`), documentation on how to use CDP. It is outside the DEFRA team. A missing checkout is cloned. An existing checkout is updated with `git pull --ff-only`. A team repository that is already under `repos/` is still left as it is. `use-cdp-documentation` says to pull that checkout and not to push. On this machine the checkout is `repos/cdp-documentation` on `main`.
+
+Covers: `./.agents/skills/seed-repos/`, `./.agents/skills/use-cdp-documentation/SKILL.md`, `./.agents/skills/use-git/SKILL.md`, `./.agents/skills/use-git/references/git-branches.md`, `./.agents/skills/sign-in-github/SKILL.md`, `README.md`, `changes/done/seed-cdp-documentation.md`, `./AGENTS.local.md`.
+
+## 113. Seed clones cdp-platform-documentation
+
+Lewis Magri, 2026-12-09 16:23 UTC
+
+`extra-repos.tsv` also names `cdp-platform-documentation` (`git@github.com:DEFRA/cdp-platform-documentation.git`). It is documentation for the CDP Platform team: runbooks, alerts, and how the platform is built. For how to use CDP, `cdp-documentation` is the checkout to read. A missing checkout is cloned. An existing checkout is pulled with `git pull --ff-only`. `use-cdp-platform-documentation` says to pull that checkout and not to push. On this machine the checkout is `repos/cdp-platform-documentation` on `main`.
+
+Covers: `./.agents/skills/seed-repos/`, `./.agents/skills/use-cdp-documentation/SKILL.md`, `./.agents/skills/use-cdp-platform-documentation/SKILL.md`, `./.agents/skills/use-git/SKILL.md`, `./.agents/skills/use-git/references/git-branches.md`, `README.md`, `changes/done/seed-cdp-platform-documentation.md`, `./AGENTS.local.md`.
+
+## 114. Open config changes link to the pull request
+
+Lewis Magri, 2026-12-10 11:31 UTC
+
+A config change that is already on `main` still links the `cdp-app-config` file, `services/<service>/<environment>/<service>.env` or `defaults.env`. A change that is still an open pull request and needs to be merged links `https://github.com/DEFRA/cdp-app-config/pull/<number>`. It does not link a file view on the branch.
+
+Covers: `./.agents/skills/create-jira-release/SKILL.md`, `./.agents/skills/create-jira-release/references/jira-release-description.md`, `./.agents/skills/edit-jira-release/SKILL.md`.
