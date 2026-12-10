@@ -971,3 +971,11 @@ Lewis Magri, 2026-12-08 11:06 UTC
 `use-digital-waste-tracking-perf-test` `references/workflow-guide.md` says to test locally. `references/rule-structure.md` says to check the references before finishing a change to them. `references/environment-config.md` keeps real credentials in `env.sh` on the machine and no longer mentions `.gitignore` or committing `env.sh`. Generated `reports/`, `logs/`, `results/`, and `temp/` are described as generated output in `workflow-guide.md` and `environment-config.md`.
 
 Covers: `./.agents/skills/use-digital-waste-tracking-fe-uat/`, `./.agents/skills/use-digital-waste-tracking-perf-test/`, `./.agents/skills/use-digital-waste-tracking-uat/`.
+
+## 112. Developer QA before handoff
+
+Tahir Bashir, 2026-12-10 10:02 UTC
+
+Adds a shared skill for developers to check a change against the requirements in Jira before handing it to QA. It reuses the existing fetch and repository skills, defaults to local execution, and reports the handoff decision, evidence and steps for retesting a fix. The README shows how to invoke it from the workspace.
+
+Covers: `./.agents/skills/run-developer-qa/`, `README.md`, `changes/done/developer-qa-handoff.md`.
