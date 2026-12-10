@@ -105,7 +105,7 @@ A merged pull request in a service repository mints a CDP service version. Ask f
 ## What you can ask
 
 - Fetch a Jira ticket, including comments, attachments, linked pull requests, and related tickets. Example: `DWTC-364`.
-- Run an early developer QA check with [run-developer-qa](.agents/skills/run-developer-qa/SKILL.md). In Cursor or Claude Code from this workspace, ask “Read `AGENTS.md` and use `.agents/skills/run-developer-qa/SKILL.md` for DWTC-364 against my local Compose stack.” Give the repository or build if the target is unclear. Use the same skill with the new build to retest a fix before handing it to QA.
+- Run an early developer QA check with [check-qa-handoff](.agents/skills/check-qa-handoff/SKILL.md). In Cursor or Claude Code from this workspace, ask “Read `AGENTS.md` and use `.agents/skills/check-qa-handoff/SKILL.md` for DWTC-364 against my local Compose stack.” Give the repository path or build if the target is unclear. Use the same skill with the new build to retest a fix before handing it to QA.
 - Fetch a Jira release: status, dates, stage, tickets, and the release note.
 - Create or edit an NWM, SPI, or WOE release. You confirm before it is written to Jira.
 - Comment on a Jira ticket. You confirm the draft before it is posted.

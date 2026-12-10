@@ -978,4 +978,12 @@ Tahir Bashir, 2026-12-10 10:02 UTC
 
 Adds a shared skill for developers to check a change against the requirements in Jira before handing it to QA. It reuses the existing fetch and repository skills, defaults to local execution, and reports the handoff decision, evidence and steps for retesting a fix. The README shows how to invoke it from the workspace.
 
-Covers: `./.agents/skills/run-developer-qa/`, `README.md`, `changes/done/developer-qa-handoff.md`.
+Covers: `./.agents/skills/check-qa-handoff/`, `README.md`, `changes/todo/developer-qa-handoff.md`.
+
+## 113. Check skills evaluate evidence against criteria
+
+Tahir Bashir, 2026-12-10 12:20 UTC
+
+Adds `check` to the skill naming conventions and uses it for the developer handoff workflow. The workflow saves findings locally for a fresh-session retest. The pilot stays open until a developer runs it against an active ticket.
+
+Covers: `./.agents/skills/write-skill/references/writing-rules.md`, `./.agents/skills/check-qa-handoff/`, `changes/todo/developer-qa-handoff.md`.
