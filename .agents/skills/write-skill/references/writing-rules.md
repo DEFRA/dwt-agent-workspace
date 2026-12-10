@@ -22,6 +22,7 @@ The name starts with the verb for what the agent does:
 | `seed` | Clones missing repositories into `repos/` |
 | `sign-in` | Asks the user to finish an interactive login |
 | `run` | Supplies a command the host does not have |
+| `check` | Evaluates evidence against stated criteria and reports the outcome |
 | `write` | Adds or edits a skill |
 | `use` | Says how to interact with a system, a repository, or a workflow while other work is going on |
 
