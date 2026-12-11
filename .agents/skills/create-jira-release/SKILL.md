@@ -127,7 +127,7 @@ The first version is what ext-test and prod are running. The second is the minte
 
 A merge to `main` mints a new version for that repo. Each service and each test repo keeps its own versions. The version in a test-results URL is the test repo's version. It does not match the service versions, and that difference is expected.
 
-`Config changes` lists each environment variable this release adds, changes, or removes. Write `None` when there are no config changes. Link the [cdp-app-config](https://github.com/DEFRA/cdp-app-config) file for a non-secret. For a secret added in CDP, name the variable, service, and environments, and do not write the value.
+`Config changes` lists each environment variable this release adds, changes, or removes. Write `None` when there are no config changes. Link the [cdp-app-config](https://github.com/DEFRA/cdp-app-config) file on `main` for a non-secret. When that change is still an open pull request that needs to be merged, link the pull request, `https://github.com/DEFRA/cdp-app-config/pull/<number>`. Do not link a file view on the branch. For a secret added in CDP, name the variable, service, and environments, and do not write the value.
 
 `Relevant Test Reports` is one bullet per run the user supplied. Keep the URL the user gave. Do not add a type they did not give, and do not leave a placeholder in the note.
 

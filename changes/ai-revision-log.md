@@ -971,3 +971,11 @@ Lewis Magri, 2026-12-08 11:06 UTC
 `use-digital-waste-tracking-perf-test` `references/workflow-guide.md` says to test locally. `references/rule-structure.md` says to check the references before finishing a change to them. `references/environment-config.md` keeps real credentials in `env.sh` on the machine and no longer mentions `.gitignore` or committing `env.sh`. Generated `reports/`, `logs/`, `results/`, and `temp/` are described as generated output in `workflow-guide.md` and `environment-config.md`.
 
 Covers: `./.agents/skills/use-digital-waste-tracking-fe-uat/`, `./.agents/skills/use-digital-waste-tracking-perf-test/`, `./.agents/skills/use-digital-waste-tracking-uat/`.
+
+## 112. Open config changes link to the pull request
+
+Lewis Magri, 2026-12-10 11:31 UTC
+
+A config change that is already on `main` still links the `cdp-app-config` file, `services/<service>/<environment>/<service>.env` or `defaults.env`. A change that is still an open pull request and needs to be merged links `https://github.com/DEFRA/cdp-app-config/pull/<number>`. It does not link a file view on the branch.
+
+Covers: `./.agents/skills/create-jira-release/SKILL.md`, `./.agents/skills/create-jira-release/references/jira-release-description.md`, `./.agents/skills/edit-jira-release/SKILL.md`.
