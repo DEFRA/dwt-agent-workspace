@@ -44,6 +44,12 @@ Jira and Confluence are on https://eaflood.atlassian.net. The GitHub organisatio
 
 `ATLASSIAN_USER`, `ATLASSIAN_TOKEN`, and `DWT_TEAM` live in `./.env`. Scripts load that file. The GitHub team for this workspace is Digital Waste Tracking. `DWT_TEAM` is the person's team inside Digital Waste Tracking. GitHub does not hold those teams. Scripts read it with `dwtTeam()` from `./.agents/skills/lib/env.js`. When a script says the Atlassian variables are missing, tell the user to copy `./.env.example` to `./.env` and fill in both values. `./.agents/skills/write-skill/references/atlassian-credentials.md` owns the detail.
 
+## Permissions
+
+Deny rules for secret files and the agent config directories are in `./.grok/config.toml` and `./.claude/settings.json`. They deny reads and edits of `.env`, `.env.sh`, and `env.sh`, edits under `.grok/`, `.cursor/`, and `.claude/`, and shell commands that name those files or directories. `.env.example` and `env.sh.template` stay readable.
+
+These files are enforced for Claude, the Grok terminal UI, and Grok Build. That is the current set. Both files set an empty allow list. Claude’s permission mode is `manual`. The Grok terminal UI’s permission mode is `ask`. Both prompt before edits, shell commands, and network calls. Claude reads `./.claude/settings.json`. The Grok terminal UI reads `./.grok/config.toml` and `./.claude/settings.json`. Grok Build applies the deny rules in `./.grok/config.toml` through `./.cursor/hooks.json`. The secret-file instruction under Always still applies to every agent.
+
 ## Always
 
 - Do not run git in this workspace unless the user asks in the current request. Read the `use-git` skill before any git command.

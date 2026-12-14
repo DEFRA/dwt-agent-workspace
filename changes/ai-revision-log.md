@@ -979,3 +979,29 @@ Lewis Magri, 2026-12-10 11:31 UTC
 A config change that is already on `main` still links the `cdp-app-config` file, `services/<service>/<environment>/<service>.env` or `defaults.env`. A change that is still an open pull request and needs to be merged links `https://github.com/DEFRA/cdp-app-config/pull/<number>`. It does not link a file view on the branch.
 
 Covers: `./.agents/skills/create-jira-release/SKILL.md`, `./.agents/skills/create-jira-release/references/jira-release-description.md`, `./.agents/skills/edit-jira-release/SKILL.md`.
+
+## 113. Permission files cover three agents
+
+Lewis Magri, 2026-12-14 19:38 UTC
+
+`AGENTS.md` has a Permissions section. Deny rules for secret files and the agent config directories are in `./.grok/config.toml` and `./.claude/settings.json`. They deny reads and edits of `.env`, `.env.sh`, and `env.sh`, edits under `.grok/`, `.cursor/`, and `.claude/`, and shell commands that name those files or directories. `.env.example` and `env.sh.template` stay readable.
+
+Those files are enforced for Claude, the Grok terminal UI, and Grok Build. Claude reads `./.claude/settings.json`. The Grok terminal UI reads both files. Grok Build applies `./.grok/config.toml` through `./.cursor/hooks.json`. The secret-file instruction under Always still applies to every agent. Remove the Permissions section to undo this.
+
+Covers: `./AGENTS.md`.
+
+## 114. Permission files set an empty allow list and the default mode
+
+Lewis Magri, 2026-12-14 19:41 UTC
+
+`./.grok/config.toml` sets `[ui] permission_mode` to `default` and `[permission] allow` to an empty list. `./.claude/settings.json` sets `permissions.allow` to an empty list and `permissions.defaultMode` to `default`. The deny rules are unchanged. `AGENTS.md` Permissions says both files set that allow list and mode. Remove the allow list, the mode, and that sentence to undo this.
+
+Covers: `./.grok/config.toml`, `./.claude/settings.json`, `./AGENTS.md`.
+
+## 115. Permission modes name the prompt behavior
+
+Lewis Magri, 2026-12-14 19:44 UTC
+
+`./.claude/settings.json` sets `permissions.defaultMode` to `manual`. `./.grok/config.toml` sets `[ui] permission_mode` to `ask`. Both prompt before edits, shell commands, and network calls. `AGENTS.md` Permissions names those modes. Set both back to `default` to undo this.
+
+Covers: `./.claude/settings.json`, `./.grok/config.toml`, `./AGENTS.md`.
