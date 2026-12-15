@@ -15,7 +15,7 @@ Before any checkout, including `git checkout main`, `git checkout -b`, or switch
 
 Do not force-push unless the user asks. Do not force-push to main or master. If a rebase needs a force-push, stop and ask.
 
-The GitHub organisation is DEFRA. Clone service repositories with `seed-repos`. Any other clone uses the full SSH or HTTPS URL. Do not build a clone URL from a repository name.
+The GitHub organisation is DEFRA. Clone service repositories with `seed-repos`. That skill also clones the repositories in its extra list. Any other clone uses the full SSH or HTTPS URL. Do not build a clone URL from a repository name.
 
 | Task | Read |
 | --- | --- |
