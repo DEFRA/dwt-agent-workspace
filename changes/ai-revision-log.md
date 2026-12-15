@@ -1005,3 +1005,11 @@ Lewis Magri, 2026-12-14 19:44 UTC
 `./.claude/settings.json` sets `permissions.defaultMode` to `manual`. `./.grok/config.toml` sets `[ui] permission_mode` to `ask`. Both prompt before edits, shell commands, and network calls. `AGENTS.md` Permissions names those modes. Set both back to `default` to undo this.
 
 Covers: `./.claude/settings.json`, `./.grok/config.toml`, `./AGENTS.md`.
+
+## 116. Grok Build shell commands stay in the sandbox
+
+Lewis Magri, 2026-12-15 08:48 UTC
+
+`./.cursor/hooks.json` is active. Its `beforeShellExecution` hook runs `./.cursor/hooks/permissions.sh`. `./.cursor/hooks/permissions.mjs` denies that call unless the hook input has `sandbox` set to true. File reads and edits still follow the deny rules in `./.grok/config.toml`. `AGENTS.md` Permissions says a shell command is denied unless it will run in the sandbox. Remove the sandbox check in `permissions.mjs` and that sentence to allow a shell command outside the sandbox again.
+
+Covers: `./.cursor/hooks.json`, `./.cursor/hooks/permissions.mjs`, `./AGENTS.md`.
