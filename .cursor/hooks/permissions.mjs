@@ -42,7 +42,7 @@ function matches(pattern, value, file) {
  */
 function subject(event) {
   const name = event.tool_name
-  if (name === 'Write' || name === 'StrReplace' || name === 'Edit') {
+  if (name === 'Write' || name === 'StrReplace' || name === 'Edit' || name === 'Delete') {
     const input = event.tool_input
     return { tool: 'edit', value: input.file_path ?? input.path }
   }

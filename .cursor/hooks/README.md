@@ -12,11 +12,8 @@ Cursor has no settings file that keeps every shell command inside the sandbox, a
 
 Claude Code can refuse a command that would leave the sandbox, and can hide files from sandboxed commands, from its own settings. Cursor cannot. The Grok terminal UI reads `.grok/config.toml` itself. Grok Build does not, so the same deny rules have to be applied from a hook.
 
-`.cursor/hooks.json` runs `permissions.sh` before a shell command, before a file read, and before a write. `failClosed` is true, so a hook that crashes, times out, or prints nothing also blocks the call.
+`.cursor/hooks.json` runs `permissions.sh` before a shell command, before a file read, and before a write or a delete. `failClosed` is true, so a hook that crashes, times out, or prints nothing also blocks the call.
 
-`permissions.mjs` does two checks:
+`permissions.mjs` denies a read, an edit, a delete, or a shell command when it matches a rule in `.grok/config.toml`. A write, a string replace, an edit, or a delete uses the edit rules. The path is `file_path` or `path` on the tool input. Those rules cover `.env`, `.env.sh`, and `env.sh`, edits and deletes under `.grok/`, `.cursor/`, and `.claude/`, and shell commands that name those files or directories. `.env.example` and `env.sh.template` stay readable. A shell command that matches no rule is allowed, including a command that runs outside the sandbox.
 
-1. A shell command is denied unless the hook input has `sandbox` set to `true`. The message is `Blocked: this command would run outside the sandbox.`
-2. Reads, edits, and sandboxed shell commands are denied when they match a rule in `.grok/config.toml`. Those rules cover `.env`, `.env.sh`, and `env.sh`, edits under `.grok/`, `.cursor/`, and `.claude/`, and shell commands that name those files or directories. `.env.example` and `env.sh.template` stay readable.
-
-`permissions.sh` runs that script in Docker with no network. The container only sees `permissions.mjs` and `.grok/config.toml`. File reads and edits are not themselves sandboxed. The read and edit hooks are what stop those tools. A command that does run in the sandbox still has to pass the deny rules.
+`permissions.sh` runs that script in Docker with no network. The container only sees `permissions.mjs` and `.grok/config.toml`. File reads, edits, and deletes are not themselves sandboxed. Those hooks are what stop those tools. A command that does run in the sandbox still has to pass the deny rules.

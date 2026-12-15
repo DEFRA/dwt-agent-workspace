@@ -16,7 +16,7 @@
     "preToolUse": [
       {
         "command": "bash .cursor/hooks/permissions.sh",
-        "matcher": "Write|StrReplace|Edit",
+        "matcher": "Write|StrReplace|Edit|Delete",
         "failClosed": true
       }
     ]

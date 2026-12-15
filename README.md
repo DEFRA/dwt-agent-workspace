@@ -37,7 +37,7 @@ flowchart TD
 
 ### Atlassian
 
-Copy the env template and fill in your own Atlassian values. `.env` is gitignored.
+Copy the env template and fill in your own Atlassian values. `.env`, `.env.sh`, and `env.sh` are gitignored.
 
 ```bash
 cp .env.example .env
@@ -51,7 +51,7 @@ cp .env.example .env
 
 Create the token with "Create API token", not a scoped token, so it covers Jira and Confluence.
 
-`AGENTS.md` tells an agent to leave `.env`, `.env.sh`, and `env.sh` unread. That is guidance for the agent. It does not block a tool from opening those files. `.gitignore` controls Git.
+`AGENTS.md` tells an agent to leave `.env`, `.env.sh`, and `env.sh` unread. `.claude/settings.json` and `.grok/config.toml` deny the reads, edits, and shell commands that name those files, for Claude, the Grok terminal UI, and Grok Build. Grok Build applies the `.grok/config.toml` rules through `.cursor/hooks.json`. Those rules block those named forms. They do not block every way of opening a file. `.gitignore` keeps `.env`, `.env.sh`, and `env.sh` out of Git. `.env.example` stays in Git.
 
 ### GitHub, then the team repositories
 
@@ -130,4 +130,4 @@ If `git config --get core.hooksPath` prints `bin/rulesync/hooks`, unset that loc
 git config --unset core.hooksPath
 ```
 
-Then delete a leftover root `.cursor/`, `.claude/`, `CLAUDE.md`, or `.cursorignore`. If `.cursor/rules/local-machine.mdc` has notes, move them into `AGENTS.local.md` first. Leave Git settings outside this clone alone, and leave `repos/` alone. A fresh clone has nothing to unset.
+Then delete leftover Rulesync files: a root `.cursor/rules/` directory, `CLAUDE.md`, or `.cursorignore`. Leave `.cursor/hooks.json`, `.cursor/hooks/`, `.cursor/permissions.json`, `.claude/settings.json`, and `.grok/config.toml`. Those are the permission files. If `.cursor/rules/local-machine.mdc` has notes, move them into `AGENTS.local.md` first. Leave Git settings outside this clone alone, and leave `repos/` alone. A fresh clone has nothing to unset.

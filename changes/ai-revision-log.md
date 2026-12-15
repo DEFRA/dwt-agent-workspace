@@ -1023,3 +1023,33 @@ Lewis Magri, 2026-12-15 18:31 UTC
 The hook from section 116 still denies a shell command unless `sandbox` is true, including that `docker` command. Empty `terminalAllowlist` to undo the allowlist.
 
 Covers: `./.cursor/permissions.json`, `./AGENTS.md`.
+
+## 118. Permission rules are a guardrail, and local credential files stay untracked
+
+Lewis Magri, 2026-12-15 19:56 UTC
+
+`.gitattributes` sets `*.sh text eol=lf`, so `permissions.sh` stays LF on a Windows checkout. Delete that file to undo it.
+
+`.gitignore` ignores `.env.sh` and `env.sh`, and ignores everything under `.claude/` and `.cursor/` except `.claude/settings.json`, `.cursor/hooks.json`, `.cursor/hooks/`, and `.cursor/permissions.json`. The old `.claude/settings.local.json` line is covered by `.claude/*`. Remove those patterns to track the local files again.
+
+`AGENTS.md` Permissions no longer says the files are enforced. They block the reads, edits, and shell commands named in that section, and they do not block every way of opening one of those files.
+
+The working copy of `./.cursor/hooks/permissions.mjs` does not contain the sandbox check from section 116. `AGENTS.md` now matches that file: the hook denies a read, an edit, or a shell command when it matches a rule in `./.grok/config.toml`. `./.cursor/hooks/README.md` still describes the section 116 check. Put the sandbox sentence back, and put the check back in `permissions.mjs`, to undo this wording. `./.cursor/permissions.json` still allowlists `docker`.
+
+`README.md` describes those same deny rules, and the Rulesync cleanup no longer says to delete the root `.cursor/` and `.claude/` trees. It says to delete leftover `.cursor/rules/`, `CLAUDE.md`, or `.cursorignore`, and to leave the permission files.
+
+`Delete` is not in the hook. That remains `./changes/todo/permission-hook-delete.md`. Edits under `.cursor/` were denied, so `hooks.json`, `permissions.mjs`, and the hook README were not changed.
+
+Covers: `./.gitattributes`, `./.gitignore`, `./AGENTS.md`, `./README.md`, `./changes/todo/permission-hook-delete.md`.
+
+## 119. The Grok Build hook denies Delete
+
+Lewis Magri, 2026-12-15 20:08 UTC
+
+`.cursor/hooks.json` is active again. Its `preToolUse` matcher is `Write|StrReplace|Edit|Delete`. `./.cursor/hooks/permissions.mjs` treats `Delete` as an edit and checks `file_path` or `path` against the edit rules in `./.grok/config.toml`. Remove `Delete` from the matcher and from `subject()` to undo that.
+
+`./.cursor/hooks/README.md` matches that script. It no longer says a shell command is denied unless `sandbox` is true. A read, an edit, a delete, or a shell command is denied when it matches a rule. A shell command that matches no rule is allowed, including one that runs outside the sandbox. `AGENTS.md` Permissions says a delete uses the edit rules. Put the section 116 sandbox wording back in both files only together with the check in `permissions.mjs`.
+
+The note is `./changes/done/permission-hook-delete.md`.
+
+Covers: `./.cursor/hooks.json`, `./.cursor/hooks/permissions.mjs`, `./.cursor/hooks/README.md`, `./AGENTS.md`, `./changes/done/permission-hook-delete.md`.
