@@ -1013,3 +1013,13 @@ Lewis Magri, 2026-12-15 08:48 UTC
 `./.cursor/hooks.json` is active. Its `beforeShellExecution` hook runs `./.cursor/hooks/permissions.sh`. `./.cursor/hooks/permissions.mjs` denies that call unless the hook input has `sandbox` set to true. File reads and edits still follow the deny rules in `./.grok/config.toml`. `AGENTS.md` Permissions says a shell command is denied unless it will run in the sandbox. Remove the sandbox check in `permissions.mjs` and that sentence to allow a shell command outside the sandbox again.
 
 Covers: `./.cursor/hooks.json`, `./.cursor/hooks/permissions.mjs`, `./AGENTS.md`.
+
+## 117. Docker is the terminal allowlist
+
+Lewis Magri, 2026-12-15 18:31 UTC
+
+`./.cursor/permissions.json` sets `terminalAllowlist` to `docker` and nothing else. A command that is `docker`, or starts with `docker `, is the command Cursor runs outside the sandbox, so it can reach the Docker socket.
+
+The hook from section 116 still denies a shell command unless `sandbox` is true, including that `docker` command. Empty `terminalAllowlist` to undo the allowlist.
+
+Covers: `./.cursor/permissions.json`, `./AGENTS.md`.
