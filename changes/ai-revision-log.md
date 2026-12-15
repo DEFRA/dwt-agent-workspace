@@ -979,3 +979,13 @@ Lewis Magri, 2026-12-10 11:31 UTC
 A config change that is already on `main` still links the `cdp-app-config` file, `services/<service>/<environment>/<service>.env` or `defaults.env`. A change that is still an open pull request and needs to be merged links `https://github.com/DEFRA/cdp-app-config/pull/<number>`. It does not link a file view on the branch.
 
 Covers: `./.agents/skills/create-jira-release/SKILL.md`, `./.agents/skills/create-jira-release/references/jira-release-description.md`, `./.agents/skills/edit-jira-release/SKILL.md`.
+
+## 113. Release notes before and after the development work
+
+Lewis Magri, 2026-12-15 15:06 UTC
+
+A release note is written at two times. Before or during the development work, when the minted service versions and the config changes are not known, Services and versions is `Pending` and Config changes is `Pending`. Do not guess a version, and do not write `None` for config. Leave `Pending` until the note is written after the work. After the development work, when the versions are minted and the config is known, replace `Pending` with the version lines and the config lines. `None` for config is only that later note, when there are no config changes. When no service in that later note changes, Services and versions is `None`. The version line is unchanged: the first version is what ext-test and prod are running, and the second is the minted version this release deploys.
+
+To undo, write Services and versions and Config changes only when the versions and config are known, and drop `Pending`.
+
+Covers: `./.agents/skills/create-jira-release/references/jira-release-description.md`, `./.agents/skills/create-jira-release/SKILL.md`, `./.agents/skills/edit-jira-release/SKILL.md`.

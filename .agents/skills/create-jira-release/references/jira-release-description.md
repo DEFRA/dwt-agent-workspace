@@ -8,7 +8,7 @@ One sentence on what the release changes. No heading. That sentence is the whole
 
 ## Release Notes
 
-The rich text section on the release page, separate from the description field. Title it **Release Notes**. Use the template below. A comment marks an optional part. Include that part only when this release has something to record. Do not copy a comment, a placeholder, or an optional part that does not apply.
+The rich text section on the release page, separate from the description field. Title it **Release Notes**. Use the template below. A comment marks an optional part. Include that part only when this release has something to record. Services and versions and Config changes are always in the note. Do not copy a comment, a placeholder, or an optional part that does not apply.
 
 Before an edit, fetch the release with get-jira-release and read the status, start date, release date, stage, tickets, related work, description, and Release Notes section. Build the edit from that copy. After writing, fetch again. The release date, the day scheduled for production, and the Release Notes section must match the edit. Content that was not changed must still be there.
 
@@ -31,13 +31,13 @@ Release to Production scheduled for: <day, or empty>
 
 ## Services and versions
 
-<!-- optional: one bullet for each service this release deploys -->
+<!-- Pending when the versions are not known. After the work: one bullet for each service this release deploys, or None when no service changes -->
 
 - <repo> [<current>](https://github.com/DEFRA/<repo>/releases/tag/<current>) → [<next>](https://github.com/DEFRA/<repo>/releases/tag/<next>)
 
 ## Config changes
 
-<!-- optional lines: one bullet per environment variable, or None -->
+<!-- Pending when the config is not known. After the work: one bullet per environment variable, or None -->
 
 - <service> `<VARIABLE>` <added, updated, or removed> in <environments>
 
@@ -57,9 +57,15 @@ Release to Production scheduled for: <day, or empty>
   - <what was updated, or what still needs an update> [<page>](<page url>)
 ```
 
-Services and versions: the first version is what ext-test and prod are running. The second is the minted CDP version this release deploys. Link each to `https://github.com/DEFRA/<repo>/releases/tag/<version>`. A merge to `main` mints a version for that repo. Each service and each test repo has its own versions. The version in a test-results URL is the test repo's version, not a service version. A difference is expected.
+A release note is written at two times.
 
-Config changes: one bullet for each environment variable this release adds, changes, or removes. Write `None` when there are no config changes. A value that is safe to store in git goes in [cdp-app-config](https://github.com/DEFRA/cdp-app-config). Link `services/<service>/<environment>/<service>.env` on `main`, or `services/<service>/defaults.env` when it applies to every environment. When that change is still an open pull request that needs to be merged, link the pull request, `https://github.com/DEFRA/cdp-app-config/pull/<number>`. Do not link a file view on the branch. Do not copy the value. A secret is added in CDP. Name the variable, the service, and the environments. Do not write the value. How that secret is copied or created is [use-cdp-secrets](../../use-cdp-secrets/SKILL.md).
+Before or during the development work, the minted service versions and the config changes are not known. Services and versions is `Pending`. Config changes is `Pending`. Do not guess a version. Do not write `None` for config. Leave both sections in the note. Leave `Pending` in place until the note is written after the work.
+
+After the development work, the versions are minted and the config is known. Replace `Pending`.
+
+Services and versions: one bullet for each service this release deploys. The first version is what ext-test and prod are running. The second is the minted CDP version this release deploys. Link each to `https://github.com/DEFRA/<repo>/releases/tag/<version>`. Leave a service off when this release does not change it. When no service in this release changes, write `None`. A merge to `main` mints a version for that repo. Each service and each test repo has its own versions. The version in a test-results URL is the test repo's version, not a service version. A difference is expected.
+
+Config changes: one bullet for each environment variable this release adds, changes, or removes. Write `None` when that later note has no config changes. A value that is safe to store in git goes in [cdp-app-config](https://github.com/DEFRA/cdp-app-config). Link `services/<service>/<environment>/<service>.env` on `main`, or `services/<service>/defaults.env` when it applies to every environment. When that change is still an open pull request that needs to be merged, link the pull request, `https://github.com/DEFRA/cdp-app-config/pull/<number>`. Do not link a file view on the branch. Do not copy the value. A secret is added in CDP. Name the variable, the service, and the environments. Do not write the value. How that secret is copied or created is [use-cdp-secrets](../../use-cdp-secrets/SKILL.md).
 
 Relevant Test Reports: one bullet per CDP test run. The label is the type, such as UAT, regression, compatibility, or perf-test. Keep the URL the user gave: `https://portal.cdp-int.defra.cloud/test-suites/test-results/<environment>/<version>/<test-suite>/<run-id>/index.html`. A run can come from any test repo. When creating a release, and when editing a release whose note has no test reports, ask for each report as a link and a type. The user can say they have not run them or do not have them yet. Write `None` only then. Do not invent a link.
 
