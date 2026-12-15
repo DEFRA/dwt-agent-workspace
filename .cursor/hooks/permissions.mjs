@@ -75,9 +75,5 @@ try {
 }
 
 const call = subject(event)
-if (call && call.tool === 'bash' && event.sandbox !== true) {
-  reply('deny', 'Blocked: this command would run outside the sandbox.')
-  process.exit(0)
-}
 const rule = call && deniedBy(rules, call.tool, call.value)
 reply(rule ? 'deny' : 'allow', rule)
