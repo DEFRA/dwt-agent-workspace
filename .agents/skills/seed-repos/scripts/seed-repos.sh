@@ -1,5 +1,5 @@
 #!/bin/bash
-# Clone repositories listed by get-defra-team-repos into repos/ when the directory is not already there.
+# Clone repositories listed in .tmp/defra-team-repos/repos.tsv when the directory is not already there.
 
 set -euo pipefail
 
@@ -10,7 +10,7 @@ workspace=$(basename "$root")
 list="$root/.tmp/defra-team-repos/repos.tsv"
 
 if [[ ! -f "$list" ]]; then
-  echo 'No repository list at .tmp/defra-team-repos/repos.tsv. Run get-defra-team-repos first.' >&2
+  echo 'No repository list at .tmp/defra-team-repos/repos.tsv. Call github_get_defra_team_repos first.' >&2
   exit 1
 fi
 

@@ -1,6 +1,6 @@
 # Pull request descriptions
 
-This rule applies to `dwt-agent-workspace`. It does not apply to a directory under `repos/`. [writing-rules](../../write-skill/references/writing-rules.md) says that.
+This rule applies to `dwt-agent-workspace`. It does not apply to a directory under `repos/`. `AGENTS.md` says that.
 
 Developers and QAs use this workspace. Other roles may use it later. A pull request can change anything in the repository.
 

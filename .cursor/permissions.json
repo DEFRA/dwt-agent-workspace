@@ -1,3 +1,8 @@
 {
-  "terminalAllowlist": ["docker"],
+  "autoRun": {
+    "block_instructions": [
+      "Do not allow any permission for material marked Official-Sensitive, Internal-Sensitive, Secret, or Top Secret, or any higher handling caveat. Block a shell command, MCP call, or fetch that would read, write, search, copy, print, or send that material, including the repos paths listed in .cursorignore. Do not substitute another command that reaches the same files.",
+      "Do not allow any permission that reads a file named env, .env, env.sh, or .env.sh, at any directory depth, including under repos/. Block a shell command, MCP call, or fetch that would open, search, copy, print, or send those files. .env.example and env.sh.template stay allowed. Do not substitute another command that reaches the same files."
+    ]
+  }
 }

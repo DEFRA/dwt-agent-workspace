@@ -1,6 +1,6 @@
 # AI revision log
 
-What changed locally, in the order it happened, so a later change can be unpicked. The current configuration is the Cursor rules. `changes/todo/` is open work. `changes/done/` is finished work.
+What changed locally, in the order it happened, so a later change can be unpicked. `changes/todo/` is open work. This log is the record of a change.
 
 This workspace is the git repository `dwt-agent-workspace`. It orchestrates work across the service repositories in `repos/`. This log records local changes made in this workspace. It does not record changes other people make in the repositories.
 
@@ -1053,3 +1053,43 @@ Lewis Magri, 2026-12-15 20:08 UTC
 The note is `./changes/done/permission-hook-delete.md`.
 
 Covers: `./.cursor/hooks.json`, `./.cursor/hooks/permissions.mjs`, `./.cursor/hooks/README.md`, `./AGENTS.md`, `./changes/done/permission-hook-delete.md`.
+
+## 120. Jira, Confluence, and GitHub go through the mcp server
+
+Lewis Magri, 2026-12-16 01:19 UTC
+
+`./mcp` is the stdio server. It is not a skill. The client starts it with `docker compose run --rm -i -T`. It does not listen on a port. Compose mounts this project at `/workspace/mcp`, `.env` read-only at `/workspace/.env`, and `.tmp/` at `/workspace/.tmp`. GitHub credentials use the `dwt-mcp-gh` volume, or `GH_CONFIG` for a host `~/.config/gh`. `repos/` is not mounted. An HTTP listener, a bearer token, and a mount of the whole workspace were tried and removed.
+
+Tool names lead with `jira_`, `confluence_`, `github_`, or `cdp_`. `use-mcp` says what each tool does, where a fetch is written, and which calls wait for a confirmed draft. `seed-repos` calls `github_get_defra_team_repos` before it clones. `cdp_generate_service_auth` returns the password and the base64 credential and does not write a file. The key map is `mcp/references/service-to-service-auth.md`.
+
+Grok Build uses `.cursor/mcp.json` and `${workspaceFolder}`. Claude Code uses `.mcp.json` and `${CLAUDE_PROJECT_DIR:-.}`. The README requires Docker Compose and says to enable the `dwt` server in that client.
+
+The skills that only called those tools are removed, along with `run-dwt-mcp`, `generate-service-auth`, `run-node-via-docker`, `write-skill`, and `.agents/skills/package.json`. On a machine with no host `node`, a skill script uses the `docker run` command in `AGENTS.local.md`. Put those skill folders back and remove `./mcp`, `.cursor/mcp.json`, and `.mcp.json` to undo this.
+
+Covers: `./mcp/`, `./.cursor/mcp.json`, `./.mcp.json`, `./.agents/skills/use-mcp/`, `./.agents/skills/seed-repos/`, `./.agents/skills/use-cdp-secrets/`, `./AGENTS.md`, `./AGENTS.local.md`, `./README.md`, `./mcp/README.md`, `./.gitignore`.
+
+## 121. Secret files and classified material stay out of Cursor and Git
+
+Lewis Magri, 2026-12-16 01:21 UTC
+
+`.cursorignore` ignores `env`, `.env`, `env.sh`, and `.env.sh` at any depth, and the Official-Sensitive paths under `repos/`. `.env.example` and `env.sh.template` stay visible. `.gitignore` ignores `.env`, `.env.sh`, and `env.sh` in any directory.
+
+`.cursor/permissions.json` tells Auto-review to block a shell command, MCP call, or fetch that would read, write, or send material marked Official-Sensitive, Internal-Sensitive, Secret, or Top Secret, and any call that would read those env filenames at any depth. Remove those ignore entries and the `autoRun` block to undo this.
+
+Covers: `./.cursorignore`, `./.cursor/permissions.json`, `./.gitignore`, `./AGENTS.md`, `./README.md`, `./changes/todo/agent-secret-ignore.md`.
+
+## 122. The revision log is the record
+
+Lewis Magri, 2026-12-16 01:24 UTC
+
+`changes/done/` is deleted. A finished todo note is deleted. A change is appended to this log. Restore `changes/done/` and the move-the-note sentence in `AGENTS.md` to undo this.
+
+Covers: `./.agents/skills/use-workspace-changes/SKILL.md`, `./AGENTS.md`, `./changes/README.md`, `./changes/todo/README.md`, `./changes/todo/agent-secret-ignore.md`.
+
+## 123. Notes leave the mcp server
+
+Lewis Magri, 2026-12-16 01:31 UTC
+
+`mcp/references/` is removed. The server does not read those files. The NWM, SPI, and WOE project names are a column on the Teams table in `README.md`. The release-note template is `use-mcp/references/jira-release-description.md`. The service-auth variable map is `use-cdp-secrets/references/service-to-service-auth.md`. Put `mcp/references/` back to undo this.
+
+Covers: `./README.md`, `./mcp/README.md`, `./.agents/skills/use-mcp/`, `./.agents/skills/use-cdp-secrets/`, `./.agents/skills/use-waste-tracking-phases/SKILL.md`.

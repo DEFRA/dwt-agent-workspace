@@ -1,6 +1,6 @@
 # Branch names
 
-This rule applies to `dwt-agent-workspace`. It does not apply to a directory under `repos/`. [writing-rules](../../write-skill/references/writing-rules.md) says that.
+This rule applies to `dwt-agent-workspace`. It does not apply to a directory under `repos/`. `AGENTS.md` says that.
 
 Name a branch from the Jira ticket keys, as written, then a short lowercase slug with hyphens.
 

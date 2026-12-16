@@ -15,29 +15,30 @@ Add an agent to this list after it has been used with this workspace.
 ## What you need
 
 - Git, and an SSH key that can clone repositories in the DEFRA GitHub organisation.
-- Node.js 22.23.4 or any newer Node 22, or Docker. Skill scripts use that Node line. When `node` is missing, the agent runs them with Docker.
-- The GitHub CLI (`gh`), signed in to github.com, or Docker so the agent can run `gh` for you.
+- Docker, with Docker Compose. The MCP client starts the Jira, Confluence, and GitHub server with `docker compose`. Without that command, the server does not start.
+- Node.js 22.23.4 or any newer Node 22. Skill scripts that still run on the host use that Node line. When `node` is missing, `AGENTS.local.md` on that machine says how to run them.
 - An Atlassian account on https://eaflood.atlassian.net, and an API token that covers Jira and Confluence.
 
 ## Set up
 
-Work from the root of this clone. Set the Atlassian token and sign in to GitHub at the same time. GitHub sign-in comes first on that side: the agent uses `gh` to list your team repositories, then clones them. The Atlassian token is for Jira and Confluence. Seeding does not read it. Cloning uses the SSH key from [What you need](#what-you-need).
+Work from the root of this clone. Set the Atlassian token, connect the server, and sign in to GitHub. The agent uses the server to list your team repositories, then clones them. The Atlassian token is for Jira and Confluence. Seeding does not read it. Cloning uses the SSH key from [What you need](#what-you-need).
 
 ```mermaid
 flowchart TD
   clone[Clone this repository]
   env[Copy .env.example to .env]
   token[Add your Atlassian email and API token]
-  gh[Ask the agent to run the sign-in-github skill]
+  server[Connect the MCP server in mcp]
+  gh[Ask the agent to call github_sign_in]
   seed[Ask the agent to run the seed-repos skill]
   ready[Repository is set up]
-  clone --> env --> token --> ready
-  clone --> gh --> seed --> ready
+  clone --> env --> token --> server --> ready
+  server --> gh --> seed --> ready
 ```
 
 ### Atlassian
 
-Copy the env template and fill in your own Atlassian values. `.env`, `.env.sh`, and `env.sh` are gitignored.
+Copy the env template and fill in your own Atlassian values. `.env`, `.env.sh`, and `env.sh` are gitignored in any directory.
 
 ```bash
 cp .env.example .env
@@ -51,11 +52,19 @@ cp .env.example .env
 
 Create the token with "Create API token", not a scoped token, so it covers Jira and Confluence.
 
-`AGENTS.md` tells an agent to leave `.env`, `.env.sh`, and `env.sh` unread. `.claude/settings.json` and `.grok/config.toml` deny the reads, edits, and shell commands that name those files, for Claude, the Grok terminal UI, and Grok Build. Grok Build applies the `.grok/config.toml` rules through `.cursor/hooks.json`. Those rules block those named forms. They do not block every way of opening a file. `.gitignore` keeps `.env`, `.env.sh`, and `env.sh` out of Git. `.env.example` stays in Git.
+`AGENTS.md` tells an agent to leave `.env`, `.env.sh`, and `env.sh` unread. `.claude/settings.json` and `.grok/config.toml` deny the reads, edits, and shell commands that name those files, for Claude, the Grok terminal UI, and Grok Build. Grok Build applies the `.grok/config.toml` rules through `.cursor/hooks.json`. Those rules block those named forms. They do not block every way of opening a file. `.gitignore` keeps `.env`, `.env.sh`, and `env.sh` out of Git at any directory depth. `.env.example` stays in Git.
 
-### GitHub, then the team repositories
+### The server, then GitHub, then the team repositories
 
-Ask the agent to run the [sign-in-github](.agents/skills/sign-in-github/SKILL.md) skill. You finish the login in your own terminal. There is no GitHub token in `.env`. When `gh` is not installed, that skill uses Docker.
+Docker Compose has to be installed. Check with `docker compose version`. The server does not start without it.
+
+Grok Build reads [.cursor/mcp.json](.cursor/mcp.json). Open Customize and enable the `dwt` server. The file is present in a clone. Enabling it is the step that connects it.
+
+Claude Code reads [.mcp.json](.mcp.json). Open the project and approve the `dwt` server when Claude Code asks. A server you skipped is turned on from `/mcp`.
+
+Both files run the same `docker compose` command. The process speaks stdio and does not listen on a port. [mcp/README.md](mcp/README.md) says how the GitHub login is stored: the server's own volume, or your `~/.config/gh`.
+
+Ask the agent to call `github_sign_in`. It shows you a device code. You finish that step in a browser. There is no GitHub token in `.env`.
 
 After `gh` is signed in, ask the agent to run the [seed-repos](.agents/skills/seed-repos/SKILL.md) skill. The agent asks GitHub for your teams, saves the list, then clones each SSH URL into `repos/`. Cloning uses your SSH key. A repository already in `repos/` is left as it is. With one GitHub team, that team is the list. With more than one, the list is the team named Digital Waste Tracking.
 
@@ -68,6 +77,7 @@ flowchart TB
   root[Workspace root]
   root --> agents[AGENTS.md]
   root --> skills[.agents/skills]
+  root --> mcp[mcp]
   root --> secrets[.env]
   root --> output[.tmp]
   root --> clones[repos]
@@ -77,7 +87,8 @@ flowchart TB
 | Path | What it holds |
 | --- | --- |
 | `AGENTS.md` | Instructions that apply across tasks. |
-| `.agents/skills/` | The skills. Each skill is a folder with a `SKILL.md`. |
+| `.agents/skills/` | The skills. Each skill is a folder with a `SKILL.md`. The name is lowercase words joined by hyphens and starts with `use` or `seed`. [AGENTS.md](AGENTS.md) says how a skill is written. |
+| `mcp/` | The Jira, Confluence, and GitHub server. The MCP client starts it. |
 | `.env` | Your Atlassian email and token. Gitignored. |
 | `.tmp/` | Fetches and drafts. Gitignored. |
 | `repos/` | Cloned DEFRA team repositories. Gitignored. |
@@ -90,11 +101,11 @@ Service work happens inside `repos/<name>`. Git for a service runs in that direc
 
 Jira and Confluence are on https://eaflood.atlassian.net. GitHub is the DEFRA organisation. There is no default Jira project. Use the project key from the ticket, the release, or the team name.
 
-| Team | Jira project | Board |
-| --- | --- | --- |
-| NWM (National Waste Movements) | DWTC | [DWT Collections Kanban](https://eaflood.atlassian.net/jira/software/projects/DWTC/boards/21676) |
-| SPI (Software Providers & Insights) | DWTSPI | [03 Delivery](https://eaflood.atlassian.net/jira/software/c/projects/DWTSPI/boards/14179) |
-| WOE (Waste Operator Enablement) | DR | [WOE board](https://eaflood.atlassian.net/jira/software/c/projects/DR/boards/16635) |
+| Team | Jira project | Project name | Board |
+| --- | --- | --- | --- |
+| NWM (National Waste Movements) | DWTC | DWT - National Waste Movements | [DWT Collections Kanban](https://eaflood.atlassian.net/jira/software/projects/DWTC/boards/21676) |
+| SPI (Software Providers & Insights) | DWTSPI | DWT - Software Providers & Insights | [03 Delivery](https://eaflood.atlassian.net/jira/software/c/projects/DWTSPI/boards/14179) |
+| WOE (Waste Operator Enablement) | DR | DWT - Waste Operator Enablement | [WOE board](https://eaflood.atlassian.net/jira/software/c/projects/DR/boards/16635) |
 
 Releases for these three teams are Jira fix versions. The description is one sentence. The release note is the Release Notes section on that fix version.
 
@@ -130,4 +141,4 @@ If `git config --get core.hooksPath` prints `bin/rulesync/hooks`, unset that loc
 git config --unset core.hooksPath
 ```
 
-Then delete leftover Rulesync files: a root `.cursor/rules/` directory, `CLAUDE.md`, or `.cursorignore`. Leave `.cursor/hooks.json`, `.cursor/hooks/`, `.cursor/permissions.json`, `.claude/settings.json`, and `.grok/config.toml`. Those are the permission files. If `.cursor/rules/local-machine.mdc` has notes, move them into `AGENTS.local.md` first. Leave Git settings outside this clone alone, and leave `repos/` alone. A fresh clone has nothing to unset.
+Then delete leftover Rulesync files: a root `.cursor/rules/` directory, or `CLAUDE.md`. Leave `.cursorignore`. It keeps `.env`, `.env.sh`, `env.sh`, and `env` out of Cursor, and files under `repos/` whose text carries an Official-Sensitive marking. Also leave `.cursor/hooks.json`, `.cursor/hooks/`, `.cursor/permissions.json`, `.claude/settings.json`, and `.grok/config.toml`. Those are the permission files. If `.cursor/rules/local-machine.mdc` has notes, move them into `AGENTS.local.md` first. Leave Git settings outside this clone alone, and leave `repos/` alone. A fresh clone has nothing to unset.
