@@ -979,3 +979,77 @@ Lewis Magri, 2026-12-10 11:31 UTC
 A config change that is already on `main` still links the `cdp-app-config` file, `services/<service>/<environment>/<service>.env` or `defaults.env`. A change that is still an open pull request and needs to be merged links `https://github.com/DEFRA/cdp-app-config/pull/<number>`. It does not link a file view on the branch.
 
 Covers: `./.agents/skills/create-jira-release/SKILL.md`, `./.agents/skills/create-jira-release/references/jira-release-description.md`, `./.agents/skills/edit-jira-release/SKILL.md`.
+
+## 113. Permission files cover three agents
+
+Lewis Magri, 2026-12-14 19:38 UTC
+
+`AGENTS.md` has a Permissions section. Deny rules for secret files and the agent config directories are in `./.grok/config.toml` and `./.claude/settings.json`. They deny reads and edits of `.env`, `.env.sh`, and `env.sh`, edits under `.grok/`, `.cursor/`, and `.claude/`, and shell commands that name those files or directories. `.env.example` and `env.sh.template` stay readable.
+
+Those files are enforced for Claude, the Grok terminal UI, and Grok Build. Claude reads `./.claude/settings.json`. The Grok terminal UI reads both files. Grok Build applies `./.grok/config.toml` through `./.cursor/hooks.json`. The secret-file instruction under Always still applies to every agent. Remove the Permissions section to undo this.
+
+Covers: `./AGENTS.md`.
+
+## 114. Permission files set an empty allow list and the default mode
+
+Lewis Magri, 2026-12-14 19:41 UTC
+
+`./.grok/config.toml` sets `[ui] permission_mode` to `default` and `[permission] allow` to an empty list. `./.claude/settings.json` sets `permissions.allow` to an empty list and `permissions.defaultMode` to `default`. The deny rules are unchanged. `AGENTS.md` Permissions says both files set that allow list and mode. Remove the allow list, the mode, and that sentence to undo this.
+
+Covers: `./.grok/config.toml`, `./.claude/settings.json`, `./AGENTS.md`.
+
+## 115. Permission modes name the prompt behavior
+
+Lewis Magri, 2026-12-14 19:44 UTC
+
+`./.claude/settings.json` sets `permissions.defaultMode` to `manual`. `./.grok/config.toml` sets `[ui] permission_mode` to `ask`. Both prompt before edits, shell commands, and network calls. `AGENTS.md` Permissions names those modes. Set both back to `default` to undo this.
+
+Covers: `./.claude/settings.json`, `./.grok/config.toml`, `./AGENTS.md`.
+
+## 116. Grok Build shell commands stay in the sandbox
+
+Lewis Magri, 2026-12-15 08:48 UTC
+
+`./.cursor/hooks.json` is active. Its `beforeShellExecution` hook runs `./.cursor/hooks/permissions.sh`. `./.cursor/hooks/permissions.mjs` denies that call unless the hook input has `sandbox` set to true. File reads and edits still follow the deny rules in `./.grok/config.toml`. `AGENTS.md` Permissions says a shell command is denied unless it will run in the sandbox. Remove the sandbox check in `permissions.mjs` and that sentence to allow a shell command outside the sandbox again.
+
+Covers: `./.cursor/hooks.json`, `./.cursor/hooks/permissions.mjs`, `./AGENTS.md`.
+
+## 117. Docker is the terminal allowlist
+
+Lewis Magri, 2026-12-15 18:31 UTC
+
+`./.cursor/permissions.json` sets `terminalAllowlist` to `docker` and nothing else. A command that is `docker`, or starts with `docker `, is the command Cursor runs outside the sandbox, so it can reach the Docker socket.
+
+The hook from section 116 still denies a shell command unless `sandbox` is true, including that `docker` command. Empty `terminalAllowlist` to undo the allowlist.
+
+Covers: `./.cursor/permissions.json`, `./AGENTS.md`.
+
+## 118. Permission rules are a guardrail, and local credential files stay untracked
+
+Lewis Magri, 2026-12-15 19:56 UTC
+
+`.gitattributes` sets `*.sh text eol=lf`, so `permissions.sh` stays LF on a Windows checkout. Delete that file to undo it.
+
+`.gitignore` ignores `.env.sh` and `env.sh`, and ignores everything under `.claude/` and `.cursor/` except `.claude/settings.json`, `.cursor/hooks.json`, `.cursor/hooks/`, and `.cursor/permissions.json`. The old `.claude/settings.local.json` line is covered by `.claude/*`. Remove those patterns to track the local files again.
+
+`AGENTS.md` Permissions no longer says the files are enforced. They block the reads, edits, and shell commands named in that section, and they do not block every way of opening one of those files.
+
+The working copy of `./.cursor/hooks/permissions.mjs` does not contain the sandbox check from section 116. `AGENTS.md` now matches that file: the hook denies a read, an edit, or a shell command when it matches a rule in `./.grok/config.toml`. `./.cursor/hooks/README.md` still describes the section 116 check. Put the sandbox sentence back, and put the check back in `permissions.mjs`, to undo this wording. `./.cursor/permissions.json` still allowlists `docker`.
+
+`README.md` describes those same deny rules, and the Rulesync cleanup no longer says to delete the root `.cursor/` and `.claude/` trees. It says to delete leftover `.cursor/rules/`, `CLAUDE.md`, or `.cursorignore`, and to leave the permission files.
+
+`Delete` is not in the hook. That remains `./changes/todo/permission-hook-delete.md`. Edits under `.cursor/` were denied, so `hooks.json`, `permissions.mjs`, and the hook README were not changed.
+
+Covers: `./.gitattributes`, `./.gitignore`, `./AGENTS.md`, `./README.md`, `./changes/todo/permission-hook-delete.md`.
+
+## 119. The Grok Build hook denies Delete
+
+Lewis Magri, 2026-12-15 20:08 UTC
+
+`.cursor/hooks.json` is active again. Its `preToolUse` matcher is `Write|StrReplace|Edit|Delete`. `./.cursor/hooks/permissions.mjs` treats `Delete` as an edit and checks `file_path` or `path` against the edit rules in `./.grok/config.toml`. Remove `Delete` from the matcher and from `subject()` to undo that.
+
+`./.cursor/hooks/README.md` matches that script. It no longer says a shell command is denied unless `sandbox` is true. A read, an edit, a delete, or a shell command is denied when it matches a rule. A shell command that matches no rule is allowed, including one that runs outside the sandbox. `AGENTS.md` Permissions says a delete uses the edit rules. Put the section 116 sandbox wording back in both files only together with the check in `permissions.mjs`.
+
+The note is `./changes/done/permission-hook-delete.md`.
+
+Covers: `./.cursor/hooks.json`, `./.cursor/hooks/permissions.mjs`, `./.cursor/hooks/README.md`, `./AGENTS.md`, `./changes/done/permission-hook-delete.md`.

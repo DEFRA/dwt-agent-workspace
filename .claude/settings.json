@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "defaultMode": "manual",
+    "allow": [],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.sh)",
+      "Read(**/env.sh)",
+      "Edit(**/.env)",
+      "Edit(**/.env.sh)",
+      "Edit(**/env.sh)",
+      "Edit(**/.grok/**)",
+      "Edit(**/.cursor/**)",
+      "Edit(**/.claude/**)",
+      "Bash(*.env)",
+      "Bash(*.env *)",
+      "Bash(*.env;*)",
+      "Bash(*.env|*)",
+      "Bash(*.env&*)",
+      "Bash(*.env\"*)",
+      "Bash(*.env'*)",
+      "Bash(*env.sh)",
+      "Bash(*env.sh *)",
+      "Bash(*env.sh;*)",
+      "Bash(*env.sh|*)",
+      "Bash(*env.sh&*)",
+      "Bash(*env.sh\"*)",
+      "Bash(*env.sh'*)",
+      "Bash(*.grok/*)",
+      "Bash(*.cursor/*)",
+      "Bash(*.claude/*)"
+    ]
+  }
+}

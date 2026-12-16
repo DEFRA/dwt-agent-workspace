@@ -1,0 +1,9 @@
+{
+  "name": "permissions-hook",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "outmatch": "^1.0.0",
+    "toml": "^5.0.1"
+  }
+}
