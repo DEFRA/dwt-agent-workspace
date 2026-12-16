@@ -1,5 +1,89 @@
 import { join } from 'node:path'
-import { workspaceRoot } from './env.js'
+import { mcpRoot } from './env.js'
+
+/**
+ * `mcp/.out/`, where fetches are written.
+ * @returns {string}
+ */
+export function outRoot () {
+  return join(mcpRoot(), '.out')
+}
+
+/**
+ * `mcp/.in/`, where drafts for a write are kept.
+ * @returns {string}
+ */
+export function inRoot () {
+  return join(mcpRoot(), '.in')
+}
+
+/**
+ * The unposted comment draft for a ticket.
+ * @param {string} ticket
+ * @returns {string}
+ */
+export function jiraCommentDraft (ticket) {
+  return join(inRoot(), 'jira-tickets', jiraTicketKey(ticket), 'comment-draft.txt')
+}
+
+/**
+ * Draft folder for a release. `new` is a release that does not exist yet.
+ * @param {string | number} versionId
+ * @returns {string}
+ */
+export function jiraReleaseDraftDir (versionId) {
+  const id = String(versionId || '').trim()
+  if (id !== 'new' && !/^\d+$/.test(id)) throw new Error(`Error: expected a Jira version id, got '${versionId}'`)
+  return join(inRoot(), 'jira-releases', id)
+}
+
+/**
+ * The one-sentence description draft for a release.
+ * @param {string | number} versionId
+ * @returns {string}
+ */
+export function jiraDescriptionDraft (versionId) {
+  return join(jiraReleaseDraftDir(versionId), 'description.txt')
+}
+
+/**
+ * The Release Notes draft for a release.
+ * @param {string | number} versionId
+ * @returns {string}
+ */
+export function jiraReleaseNotesDraft (versionId) {
+  return join(jiraReleaseDraftDir(versionId), 'release-notes.md')
+}
+
+/**
+ * The Confluence page body draft. A new page uses the title slug. An update uses the page id.
+ * @param {string} pageOrSlug
+ * @returns {string}
+ */
+export function confluenceBodyDraft (pageOrSlug) {
+  const name = String(pageOrSlug || '').trim()
+  if (!/^\d+$/.test(name) && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) {
+    throw new Error(`Error: expected a Confluence page id or title slug, got '${pageOrSlug}'`)
+  }
+  return join(inRoot(), 'confluence-pages', name, 'body.txt')
+}
+
+/**
+ * Folder name from a title or query.
+ * @param {string} value
+ * @returns {string}
+ */
+export function folderSlug (value) {
+  return slug(value)
+}
+
+/**
+ * `mcp/.dockercache/`, where Compose keeps its cache.
+ * @returns {string}
+ */
+export function dockerCacheRoot () {
+  return join(mcpRoot(), '.dockercache')
+}
 
 /**
  * Stop when a caller passes a path where a name or id belongs.
@@ -7,7 +91,7 @@ import { workspaceRoot } from './env.js'
  */
 export function rejectOutputArg (value) {
   if (value && (value.includes('/') || value.startsWith('.'))) {
-    throw new Error('Error: this script chooses its .tmp folder. Do not pass an output directory.')
+    throw new Error('Error: this script chooses its folder under mcp/.out/. Do not pass an output directory.')
   }
 }
 
@@ -16,9 +100,17 @@ export function rejectOutputArg (value) {
  * @returns {string}
  */
 export function jiraTicketDir (ticket) {
+  return join(outRoot(), 'jira-tickets', jiraTicketKey(ticket))
+}
+
+/**
+ * @param {string} ticket
+ * @returns {string}
+ */
+function jiraTicketKey (ticket) {
   const key = String(ticket || '').trim().toUpperCase()
   if (!/^[A-Z][A-Z0-9]+-\d+$/.test(key)) throw new Error(`Error: expected a Jira ticket key, got '${ticket}'`)
-  return join(workspaceRoot(), '.tmp', 'jira-tickets', key)
+  return key
 }
 
 /**
@@ -28,7 +120,7 @@ export function jiraTicketDir (ticket) {
 export function jiraReleaseDir (versionId) {
   const id = String(versionId || '').trim()
   if (id !== 'new' && !/^\d+$/.test(id)) throw new Error(`Error: expected a Jira version id, got '${versionId}'`)
-  return join(workspaceRoot(), '.tmp', 'jira-releases', id)
+  return join(outRoot(), 'jira-releases', id)
 }
 
 /**
@@ -36,7 +128,7 @@ export function jiraReleaseDir (versionId) {
  * @returns {string}
  */
 export function confluencePageDir (pageId) {
-  return join(workspaceRoot(), '.tmp', 'confluence-pages', numericId(pageId, 'Confluence page'))
+  return join(outRoot(), 'confluence-pages', numericId(pageId, 'Confluence page'))
 }
 
 /**
@@ -44,7 +136,7 @@ export function confluencePageDir (pageId) {
  * @returns {string}
  */
 export function confluenceFolderDir (folderId) {
-  return join(workspaceRoot(), '.tmp', 'confluence-folders', numericId(folderId, 'Confluence folder'))
+  return join(outRoot(), 'confluence-folders', numericId(folderId, 'Confluence folder'))
 }
 
 /**
@@ -52,10 +144,71 @@ export function confluenceFolderDir (folderId) {
  * @param {string} [spaceKey]
  * @returns {string}
  */
-export function confluenceSearchFile (query, spaceKey = '') {
+export function confluenceSearchDir (query, spaceKey = '') {
   const name = [slug(query), slug(spaceKey)].filter(Boolean).join('-')
   if (!name) throw new Error('Error: search query is empty')
-  return join(workspaceRoot(), '.tmp', 'confluence-searches', `${name}.txt`)
+  return join(outRoot(), 'confluence-searches', name)
+}
+
+/**
+ * Text for one Confluence search.
+ * @param {string} query
+ * @param {string} [spaceKey]
+ * @returns {string}
+ */
+export function confluenceSearchFile (query, spaceKey = '') {
+  return join(confluenceSearchDir(query, spaceKey), 'search.txt')
+}
+
+/**
+ * JSON beside the Confluence search text file.
+ * @param {string} query
+ * @param {string} [spaceKey]
+ * @returns {string}
+ */
+export function confluenceSearchJson (query, spaceKey = '') {
+  return join(confluenceSearchDir(query, spaceKey), 'search.json')
+}
+
+/**
+ * One pull-request version fetch.
+ * @param {string} repo
+ * @param {string} number
+ * @returns {string}
+ */
+export function pullRequestVersionDir (repo, number) {
+  const name = String(repo || '').trim()
+  const id = String(number || '').trim()
+  if (!/^[A-Za-z0-9._-]+$/.test(name)) throw new Error(`Error: repository name is not valid`)
+  if (!/^\d+$/.test(id)) throw new Error(`Error: pull request number must be digits`)
+  return join(outRoot(), 'pr-versions', `${name}-${id}`)
+}
+
+/**
+ * @param {string} kind
+ * @param {string} dir
+ * @returns {string}
+ */
+export function fetchedInto (kind, dir) {
+  return `Fetched ${kind} into ${dir}`
+}
+
+/**
+ * @param {string} path
+ * @returns {string}
+ */
+export function savedLine (path) {
+  return `Saved: ${path}`
+}
+
+/**
+ * @param {string} kind
+ * @param {string} dir
+ * @param {string[]} saved
+ * @returns {string}
+ */
+export function fetchReceipt (kind, dir, saved) {
+  return [fetchedInto(kind, dir), ...saved.map(savedLine)].join('\n')
 }
 
 /**

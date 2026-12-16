@@ -1315,3 +1315,137 @@ Lewis Magri, 2026-12-16 18:04 UTC
 `.claude/settings.json` lists the secret filenames, the Official-Sensitive paths, and `.grok/`, `.cursor/`, and `.claude/` as `Read` denies. The paired `Edit` denies are removed. A `Read` deny also blocks `Edit` and `Write` on the same path. Put the `Edit` denies back to undo this.
 
 Covers: `./.claude/settings.json`, `./AGENTS.md`.
+
+## 151. The dwt container runs as the user who started it
+
+Lewis Magri, 2026-12-16 19:25 UTC
+
+The container runs as the uid and gid of the person who ran `mcp/bin/up`. `mcp/bin/up` also reads the Docker socket's group as a container sees it, and adds that group. The workspace is mounted at the path that clone has on this machine. `mcp/bin/dwt-mcp` connects with `docker exec`. The image no longer copies `mcp/` in. Put `user:`, the uid variables, and the whole-workspace mount back only together with the old `/workspace` mounts to undo this.
+
+This reverses the path mapping in 120.
+
+Covers: `./mcp/docker-compose.yml`, `./mcp/Dockerfile`, `./mcp/.dockerignore`, `./mcp/bin/up`, `./mcp/bin/dwt-mcp`, `./mcp/README.md`, `./README.md`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 152. The container keeps its own GitHub login
+
+Lewis Magri, 2026-12-16 19:25 UTC
+
+The GitHub login lives in the container home, `/home/dwt/.config/gh`. There is no host `gh` config mount and no `dwt-mcp-gh` volume. The login ends when the container is removed. Sign in again with `github_sign_in`. Put the volume and the `GH_CONFIG` option back to undo this.
+
+This reverses the GitHub volume in 120.
+
+Covers: `./mcp/docker-compose.yml`, `./mcp/Dockerfile`, `./mcp/README.md`, `./README.md`.
+
+## 153. mcp/.env and mcp/.tmp belong to the server
+
+Lewis Magri, 2026-12-16 19:25 UTC
+
+The Atlassian values live in `mcp/.env`, copied from `mcp/.env.example`. Fetches and drafts live under `mcp/.tmp/`. `.env.example` at the workspace root is gone. A path a tool prints is a path on this machine. Put `.env.example` back at the root, and point `mcp/lib/env.js` and `mcp/lib/tmp.js` at the workspace root, to undo this.
+
+This reverses 32 and 75.
+
+Covers: `./mcp/.env.example`, `./mcp/lib/env.js`, `./mcp/lib/tmp.js`, `./mcp/src/tools.js`, `./mcp/src/github/pr-versions-from-file.sh`, `./.agents/skills/seed-repos/`, `./AGENTS.md`, `./README.md`, `./mcp/README.md`, `./.agents/skills/use-mcp/SKILL.md`, `./.gitignore`.
+
+## 154. Release stages are fixed
+
+Lewis Magri, 2026-12-16 19:25 UTC
+
+A new release gets `Planned`, `Released to Ext-Test`, `Released`. `jira_create_release` and `jira_edit_release` no longer take `stages`. An edit leaves the stages the release already has. Put `--stages` back, and the middle stage `Ext-Test`, to undo this.
+
+This reverses 11.
+
+Covers: `./mcp/src/jira/set-release-stages.js`, `./mcp/src/jira/create-release.js`, `./mcp/src/jira/edit-release.js`, `./mcp/src/tools.js`, `./.agents/skills/use-mcp/SKILL.md`, `./README.md`.
+
+## 155. Tool schemas carry argument formats and annotations
+
+Lewis Magri, 2026-12-16 19:25 UTC
+
+Every tool argument has a description. Tools carry MCP annotations: read-only for a fetch, a status, or logs; destructive for an edit, an update, or a stop. `initialize` answers with a protocol version this server supports. `use-mcp` says argument formats are in the schema. Strip the descriptions and annotations to undo this.
+
+Covers: `./mcp/src/tools.js`, `./mcp/src/server.js`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 156. Docker tools run docker in the repository
+
+Lewis Magri, 2026-12-16 19:25 UTC
+
+A Docker tool runs `docker` in `repos/<repo>` itself. There is no helper container, no mount lookup, and no home-directory mount. Compose keeps its cache in `mcp/.tmp/compose-cache`, and `PWD` is the repository. Put the helper container and the host home mount back to undo this.
+
+This reverses 138.
+
+Covers: `./mcp/src/docker-tasks.js`, `./mcp/README.md`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 157. A connected server reloads tool source
+
+Lewis Magri, 2026-12-16 19:25 UTC
+
+`mcp/src/server.js` is a parent. It forks `mcp/src/worker.js`, which holds the tool list. When source under `mcp/src/` or `mcp/lib/` changes and no call is in flight, the parent starts a new worker and sends `notifications/tools/list_changed`. Put the tool list back in `server.js` to undo this.
+
+Covers: `./mcp/src/server.js`, `./mcp/src/worker.js`, `./mcp/README.md`.
+
+## 158. Permissions describe the files that exist
+
+Lewis Magri, 2026-12-16 19:25 UTC
+
+`AGENTS.md` and the README describe `.cursorignore`, `.cursor/permissions.json`, and `.claude/settings.json`. They no longer name `.grok/config.toml` or `.cursor/hooks.json`. The MCP section says not to run `docker` or `docker compose` from the shell. `.claude/settings.json` denies `Bash(docker *)`. `.gitignore` no longer un-ignores the hook files. Put the old Permissions wording and the hook ignore lines back, and remove the Bash deny, to undo this.
+
+Covers: `./AGENTS.md`, `./README.md`, `./.gitignore`, `./.claude/settings.json`, `./AGENTS.local.md`.
+
+## 159. The GitHub login stays in a named volume
+
+Lewis Magri, 2026-12-16 19:31 UTC
+
+The `dwt-mcp-gh` volume is mounted at `/home/dwt/.config/gh`, where `gh` writes for this container. `mcp/bin/up` creates the volume and gives it to the user the container runs as. The login survives a rebuilt image and `mcp/bin/down`. There is still no host `gh` config mount. Remove the volume mount, and the chown in `mcp/bin/up`, to undo this.
+
+This reverses the volume removal in 152.
+
+Covers: `./mcp/docker-compose.yml`, `./mcp/Dockerfile`, `./mcp/bin/up`, `./mcp/README.md`, `./README.md`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 160. A fetch reply names the folder and the files
+
+Lewis Magri, 2026-12-16 20:06 UTC
+
+A Jira, Confluence, or GitHub fetch writes a folder under `mcp/.tmp/` and replies with `Fetched <kind> into <dir>` and one `Saved:` line for each file. The fetched text stays in the files. A saved record has the same basename for the text file and the JSON file. Related tickets and the epic get that pair. A Confluence search writes `search.txt` and `search.json` in `mcp/.tmp/confluence-searches/<slug>/`. The DEFRA team list still writes `team.txt` and `repos.tsv` for `seed-repos`, and also writes `team.json` and `repos.json`. One pull-request version writes `version.txt` and `version.json` in `mcp/.tmp/pr-versions/<repo>-<number>/`. Put the old replies, the single search file, and the missing JSON files back to undo this.
+
+Covers: `./mcp/lib/tmp.js`, `./mcp/src/`, `./mcp/README.md`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 161. Fetches go in mcp/.out and Compose cache in mcp/.dockercache
+
+Lewis Magri, 2026-12-16 20:12 UTC
+
+`mcp/.tmp/` is split. Fetches, drafts, and generated files go in `mcp/.out/`. Compose keeps its cache in `mcp/.dockercache/`. Both directories are gitignored. Docker tools set `XDG_CACHE_HOME` to `mcp/.dockercache`. Put the fetches and the cache back under `mcp/.tmp/` to undo this.
+
+This replaces the `mcp/.tmp/` store in 153 and the `mcp/.tmp/compose-cache` path in 156.
+
+Covers: `./AGENTS.md`, `./README.md`, `./.gitignore`, `./mcp/`, `./.agents/skills/use-mcp/SKILL.md`, `./.agents/skills/seed-repos/`.
+
+## 162. Agent scratch lives in a root .tmp
+
+Lewis Magri, 2026-12-16 20:14 UTC
+
+The workspace root has `./.tmp/` for agent scratch. A file generated for someone to open or share goes in `./.tmp/generated/`. `mcp/.out/` keeps only what the MCP server writes. Files and folders in `mcp/.out/` that the server did not write moved into `./.tmp/`. Both `./.tmp/` and `mcp/.out/` are gitignored. Put those files back under `mcp/.out/`, and put the generated path back in `use-mcp`, to undo this.
+
+Covers: `./AGENTS.md`, `./README.md`, `./.gitignore`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 163. Drafts go in mcp/.in
+
+Lewis Magri, 2026-12-16 20:32 UTC
+
+`mcp/.in/` holds drafts a Jira or Confluence write reads: comment drafts, release description and Release Notes files, and Confluence page bodies. `mcp/.out/` holds fetches, and the working files a create or edit stores. `github_get_pull_request_service_versions` still reads `github.txt` from the ticket fetch in `mcp/.out/`. Both `mcp/.in/` and `mcp/.out/` are gitignored. Put the drafts back under `mcp/.out/` to undo this.
+
+Covers: `./AGENTS.md`, `./README.md`, `./.gitignore`, `./mcp/`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 164. mcp/.in and mcp/.out share one layout
+
+Lewis Magri, 2026-12-16 20:35 UTC
+
+`mcp/.in/` and `mcp/.out/` use the same resource folders: `jira-tickets/<KEY>/`, `jira-releases/new/` or `<id>/`, and `confluence-pages/`. A create reads `description.txt` and `release-notes.md` under `mcp/.in/jira-releases/new/`. An edit reads those files under `mcp/.in/jira-releases/<id>/`. A Confluence write reads `body.txt`. A new page uses the title slug. An update uses the page id. Folders that were not in that layout moved to `./.tmp/mcp-nonstandard/`. Put `confluence-drafts`, the free draft filenames, and those leftover folders back to undo this.
+
+Covers: `./mcp/`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 165. Stdio character limits are why mcp/.in and mcp/.out exist
+
+Lewis Magri, 2026-12-16 20:42 UTC
+
+The MCP server speaks stdio. Stdio can hit a character limit. A fetch writes the payload under `mcp/.out/` and the reply names the files. A Jira or Confluence write reads the draft from `mcp/.in/`. Remove that reason from `AGENTS.md`, `README.md`, `mcp/README.md`, and `use-mcp` to undo this.
+
+Covers: `./AGENTS.md`, `./README.md`, `./mcp/README.md`, `./.agents/skills/use-mcp/SKILL.md`.

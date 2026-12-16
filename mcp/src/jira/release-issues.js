@@ -1,9 +1,9 @@
 import { pathToFileURL } from 'node:url'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { jira } from '../../lib/atlassian.js'
 import { errorText, jiraBaseUrl, requireAtlassianEnv } from '../../lib/env.js'
-import { jiraReleaseDir, rejectOutputArg } from '../../lib/tmp.js'
+import { fetchReceipt, jiraReleaseDir, rejectOutputArg } from '../../lib/tmp.js'
 import { resolveVersion } from './release-sections.js'
 
 function columns (lines) {
@@ -84,24 +84,25 @@ export async function releaseIssues (input, versionName = '') {
     by('type'),
     ''
   ].join('\n')
-  writeFileSync(join(outputDir, 'issues.txt'), text)
-  writeFileSync(join(outputDir, 'issues.json'), JSON.stringify({
+  const textPath = join(outputDir, 'issues.txt')
+  const jsonPath = join(outputDir, 'issues.json')
+  writeFileSync(textPath, text)
+  writeFileSync(jsonPath, JSON.stringify({
     versionId: String(versionId),
     versionName: version.name,
     jql,
     total: issues.length,
     issues
   }, null, 2) + '\n')
-  console.log(`Saved: ${outputDir}/issues.txt`)
-  console.log(`Saved: ${outputDir}/issues.json`)
-  console.log(`Total tickets: ${issues.length}`)
+  return [textPath, jsonPath]
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   Promise.resolve((async (argv) => {
   if (!argv[0] || argv.length > 2) throw new Error('Usage: node release-issues.js <version_id_or_url> [version_name]')
   rejectOutputArg(argv[1] || '')
-  await releaseIssues(argv[0], argv[1] || '')
+  const saved = await releaseIssues(argv[0], argv[1] || '')
+  console.log(fetchReceipt('release', dirname(saved[0]), saved))
 })(process.argv.slice(2))).catch((error) => {
     console.error(error instanceof Error ? error.message : String(error))
     process.exit(1)

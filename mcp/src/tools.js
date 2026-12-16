@@ -2,6 +2,16 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { workspaceRoot } from '../lib/env.js'
+import {
+  confluenceBodyDraft,
+  fetchReceipt,
+  folderSlug,
+  jiraDescriptionDraft,
+  jiraReleaseNotesDraft,
+  outRoot,
+  pullRequestVersionDir
+} from '../lib/tmp.js'
 import {
   dockerServiceLogs,
   dockerServicePull,
@@ -20,20 +30,36 @@ import {
 import { serviceAuth } from './service-auth.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const root = join(here, '../..')
+const root = workspaceRoot()
 const ghBin = '/usr/local/bin/gh'
 const outputLimit = 80_000
+
+/** Draft folders, relative to the workspace root. A file argument has to stay under the folder for that tool. */
+const releaseDrafts = 'mcp/.in/jira-releases'
+const confluencePages = 'mcp/.in/confluence-pages'
+const ticketFolders = 'mcp/.out/jira-tickets'
 
 /** @type {{ child: import('node:child_process').ChildProcess, code: string, url: string } | null} */
 let login = null
 
 /**
+ * Tool annotations from the MCP specification. A client reads them as hints.
+ * A fetch writes only under mcp/.out/, so a fetch is marked read-only.
+ */
+const fetches = { readOnlyHint: true, openWorldHint: true }
+const localReads = { readOnlyHint: true, openWorldHint: false }
+const adds = { readOnlyHint: false, destructiveHint: false, openWorldHint: true }
+const changes = { readOnlyHint: false, destructiveHint: true, openWorldHint: true }
+const localStops = { readOnlyHint: false, destructiveHint: true, openWorldHint: false }
+
+/**
  * @param {string} name
  * @param {string} description
+ * @param {Record<string, unknown>} annotations
  * @param {Record<string, unknown>} properties
  * @param {string[]} [required]
  */
-function tool (name, description, properties, required = []) {
+function tool (name, description, annotations, properties, required = []) {
   return {
     name,
     description,
@@ -42,108 +68,150 @@ function tool (name, description, properties, required = []) {
       properties,
       required,
       additionalProperties: false
-    }
+    },
+    annotations
   }
 }
 
-const stringProp = { type: 'string' }
-const boolProp = { type: 'boolean' }
+/**
+ * @param {string} description
+ */
+function str (description) {
+  return { type: 'string', description }
+}
+
+/**
+ * @param {string} description
+ */
+function bool (description) {
+  return { type: 'boolean', description }
+}
+
+/**
+ * @param {string} description
+ */
+function strings (description) {
+  return { type: 'array', items: { type: 'string' }, description }
+}
+
+const draftPath = 'The path is absolute, or relative to the workspace root.'
+const ticketProp = str('A Jira ticket key, such as DWTC-364.')
+const releaseProps = {
+  project: str('The Jira project key, such as DWTC.'),
+  releaseDate: str('The release date as YYYY-MM-DD. This is the day scheduled for production.'),
+  descriptionText: str('The one-sentence description. Pass this or descriptionFile, not both.'),
+  descriptionFormat: {
+    type: 'string',
+    enum: ['markdown', 'wiki', 'text', 'html'],
+    description: 'The format of the description. Defaults to markdown.'
+  },
+  released: bool('Mark the release as released.'),
+  dryRun: bool('Report what would change. Nothing is written to Jira.')
+}
+const createBodyFileProp = str(`The page body draft at ${confluencePages}/<slug>/body.txt. <slug> is the title in lowercase, with words joined by hyphens. ${draftPath}`)
+const updateBodyFileProp = str(`The page body draft at ${confluencePages}/<id>/body.txt. <id> is the numeric page id. ${draftPath}`)
 const serviceProps = {
-  repo: stringProp,
-  file: { type: 'string', enum: ['compose.yaml', 'compose.yml', 'docker-compose.yml'] },
-  overrides: { type: 'array', items: stringProp }
+  repo: str('One directory name directly under repos/. No slash.'),
+  file: {
+    type: 'string',
+    enum: ['compose.yaml', 'compose.yml', 'docker-compose.yml'],
+    description: 'The base Compose file in the repository root.'
+  },
+  overrides: strings('Extra Compose file names in the repository root. Each is another -f after file, in this order.')
 }
 const serviceStartProps = {
   ...serviceProps,
-  recreate: boolProp,
-  rebuild: boolProp
+  recreate: bool('Add --force-recreate.'),
+  rebuild: bool('Add --build.')
 }
 const servicePullProps = {
   ...serviceProps,
-  services: { type: 'array', items: stringProp }
+  services: strings('Compose service names to pull. Leave it out to pull every image.')
 }
-const testProps = { repo: stringProp }
-const gridProps = { network: stringProp }
+const testProps = { repo: str('digital-waste-tracking-uat, digital-waste-tracking-fe-uat, or dwt-perf-tests.') }
+const gridProps = { network: str('A Docker network to connect selenium-chrome to. Leave it out to stay on the Compose network.') }
 
 export const tools = [
-  tool('jira_get_ticket', 'Fetch one Jira ticket into .tmp/jira-tickets/<KEY>/.', { ticket: stringProp }, ['ticket']),
-  tool('jira_get_release', 'Fetch one Jira fix version into .tmp/jira-releases/<id>/. Pass a version id, a release URL, or a project key plus a version name.', {
-    version: stringProp,
-    versionName: stringProp
+  tool('jira_get_ticket', 'Fetch one Jira ticket into mcp/.out/jira-tickets/<KEY>/.', fetches, { ticket: ticketProp }, ['ticket']),
+  tool('jira_get_release', 'Fetch one Jira fix version into mcp/.out/jira-releases/<id>/. Pass a version id, a release URL, or a project key plus a version name.', fetches, {
+    version: str('A numeric version id, a release URL, or a Jira project key. A project key needs versionName.'),
+    versionName: str('The release name. Pass it only when version is a project key.')
   }, ['version']),
-  tool('jira_add_comment', 'Post .tmp/jira-tickets/<KEY>/comment-draft.txt on the ticket. Confirm the draft with the user before this tool is called.', { ticket: stringProp }, ['ticket']),
-  tool('jira_create_release', 'Create a Jira fix version from draft files under .tmp/jira-releases/. Confirm the draft with the user before this tool is called.', {
-    project: stringProp,
-    releaseName: stringProp,
-    releaseDate: stringProp,
-    tickets: stringProp,
-    descriptionFile: stringProp,
-    descriptionText: stringProp,
-    descriptionFormat: stringProp,
-    releaseNotesFile: stringProp,
-    stages: stringProp,
-    released: boolProp,
-    dryRun: boolProp,
-    relatedWorkUrl: stringProp,
-    relatedWorkTitle: stringProp,
-    relatedWorkCategory: stringProp
+  tool('jira_add_comment', 'Post mcp/.in/jira-tickets/<KEY>/comment-draft.txt on the ticket. Confirm the draft with the user before this tool is called.', adds, { ticket: ticketProp }, ['ticket']),
+  tool('jira_create_release', 'Create a Jira fix version from draft files under mcp/.in/jira-releases/. Pass descriptionFile or descriptionText. The release gets the stages Planned, Released to Ext-Test, Released. Confirm the draft with the user before this tool is called.', adds, {
+    project: releaseProps.project,
+    releaseName: str('The name of the new release.'),
+    releaseDate: releaseProps.releaseDate,
+    tickets: str('Jira ticket keys separated by commas, such as DWTC-259,DWTC-260.'),
+    descriptionFile: str(`The description draft at ${releaseDrafts}/new/description.txt. ${draftPath} Pass this or descriptionText, not both.`),
+    descriptionText: releaseProps.descriptionText,
+    descriptionFormat: releaseProps.descriptionFormat,
+    releaseNotesFile: str(`The Release Notes draft at ${releaseDrafts}/new/release-notes.md. ${draftPath}`),
+    released: releaseProps.released,
+    dryRun: releaseProps.dryRun,
+    relatedWorkUrl: str('A URL to add under Related work on the release.'),
+    relatedWorkTitle: str('The title of that link. Defaults to Release notes.'),
+    relatedWorkCategory: str('The category of that link. Defaults to Documentation.')
   }, ['project', 'releaseName', 'releaseDate', 'tickets']),
-  tool('jira_edit_release', 'Change an existing Jira fix version. File arguments stay under .tmp/jira-releases/. Confirm the draft with the user before this tool is called.', {
-    project: stringProp,
-    version: stringProp,
-    releaseName: stringProp,
-    releaseDate: stringProp,
-    tickets: stringProp,
-    descriptionFile: stringProp,
-    descriptionText: stringProp,
-    descriptionFormat: stringProp,
-    releaseNotesFile: stringProp,
-    stages: stringProp,
-    released: boolProp,
-    dryRun: boolProp
+  tool('jira_edit_release', 'Change an existing Jira fix version. Only what is passed is changed. The release keeps the stages it has. File arguments stay under mcp/.in/jira-releases/. Confirm the draft with the user before this tool is called.', changes, {
+    project: releaseProps.project,
+    version: str('A numeric version id or a release URL.'),
+    releaseName: str('A new name for the release.'),
+    releaseDate: releaseProps.releaseDate,
+    tickets: str('Jira ticket keys to add to the release, separated by commas.'),
+    descriptionFile: str(`The description draft at ${releaseDrafts}/<id>/description.txt. <id> is the numeric version id. ${draftPath} Pass this or descriptionText, not both.`),
+    descriptionText: releaseProps.descriptionText,
+    descriptionFormat: releaseProps.descriptionFormat,
+    releaseNotesFile: str(`The Release Notes draft at ${releaseDrafts}/<id>/release-notes.md. <id> is the numeric version id. ${draftPath}`),
+    released: releaseProps.released,
+    dryRun: releaseProps.dryRun
   }, ['project', 'version']),
-  tool('confluence_get_page', 'Fetch one Confluence page into .tmp/confluence-pages/<id>/.', { page: stringProp }, ['page']),
-  tool('confluence_get_folder', 'Fetch one Confluence folder into .tmp/confluence-folders/<id>/.', { folder: stringProp }, ['folder']),
-  tool('confluence_get_search', 'Search Confluence and write .tmp/confluence-searches/.', {
-    query: stringProp,
-    spaceKey: stringProp
+  tool('confluence_get_page', 'Fetch one Confluence page into mcp/.out/confluence-pages/<id>/.', fetches, {
+    page: str('A numeric page id or a Confluence page URL.')
+  }, ['page']),
+  tool('confluence_get_folder', 'Fetch one Confluence folder into mcp/.out/confluence-folders/<id>/.', fetches, {
+    folder: str('A numeric folder id or a Confluence folder URL.')
+  }, ['folder']),
+  tool('confluence_get_search', 'Search Confluence and write mcp/.out/confluence-searches/.', fetches, {
+    query: str('The words to look for in page titles and text.'),
+    spaceKey: str('A Confluence space key. Limits the search to that space.')
   }, ['query']),
-  tool('confluence_create_page', 'Create a Confluence page from a draft file under .tmp/confluence-drafts/. Confirm the draft with the user before this tool is called.', {
-    parent: stringProp,
-    title: stringProp,
-    bodyFile: stringProp
+  tool('confluence_create_page', 'Create a Confluence page from mcp/.in/confluence-pages/<slug>/body.txt. <slug> is the title in lowercase, with words joined by hyphens. Confirm the draft with the user before this tool is called.', adds, {
+    parent: str('The numeric id or the URL of the parent page or folder.'),
+    title: str('The title of the new page.'),
+    bodyFile: createBodyFileProp
   }, ['parent', 'title', 'bodyFile']),
-  tool('confluence_update_page', 'Update a Confluence page from a draft file under .tmp/confluence-drafts/. Confirm the draft with the user before this tool is called.', {
-    page: stringProp,
-    bodyFile: stringProp,
-    title: stringProp
+  tool('confluence_update_page', 'Update a Confluence page from mcp/.in/confluence-pages/<id>/body.txt. The draft replaces the whole page body. Confirm the draft with the user before this tool is called.', changes, {
+    page: str('A numeric page id or a Confluence page URL.'),
+    bodyFile: updateBodyFileProp,
+    title: str('A new title. Leave it out to keep the current title.')
   }, ['page', 'bodyFile']),
-  tool('github_sign_in', 'Start GitHub device login for the gh config mounted at /root/.config/gh. Returns the URL and one-time code. Does not return a token.', {}),
-  tool('github_auth_status', 'Report the GitHub host and account for the mounted gh config. Does not return a token.', {}),
-  tool('github_get_defra_team_repos', 'List the DEFRA team repositories for the logged-in user and write .tmp/defra-team-repos/.', {}),
-  tool('github_get_pull_request_service_version', 'Read the CDP service version minted by one merged DEFRA pull request.', {
-    pullRequest: stringProp,
-    number: stringProp
+  tool('github_sign_in', 'Start GitHub device login for the gh login this container keeps. Returns the URL and one-time code. Does not return a token.', adds, {}),
+  tool('github_auth_status', 'Report the GitHub host and account this container is signed in to. Does not return a token.', fetches, {}),
+  tool('github_get_defra_team_repos', 'List the DEFRA team repositories for the logged-in user and write mcp/.out/defra-team-repos/.', fetches, {}),
+  tool('github_get_pull_request_service_version', 'Read the CDP service version minted by one merged DEFRA pull request.', fetches, {
+    pullRequest: str('A DEFRA pull request URL, or a repository name when number is passed.'),
+    number: str('The pull request number, digits only. Pass it only with a repository name.')
   }, ['pullRequest']),
-  tool('github_get_pull_request_service_versions', 'Read CDP service versions for the pull request URLs in .tmp/jira-tickets/<KEY>/github.txt.', {
-    githubFile: stringProp
+  tool('github_get_pull_request_service_versions', 'Read CDP service versions for the pull request URLs in mcp/.out/jira-tickets/<KEY>/github.txt. Writes service-versions.txt and service-versions.json in that ticket folder.', fetches, {
+    githubFile: str(`The github.txt file a ticket fetch wrote: ${ticketFolders}/<KEY>/github.txt. ${draftPath}`)
   }, ['githubFile']),
-  tool('cdp_generate_service_auth', 'Generate a Basic auth password and the base64 ACCESS_CRED value for one caller. The service argument is the username the caller sends. Returns Password and Base64Credential. Does not write a file. Show the values to the user. Do not write them to git, Jira, a release note, or .tmp. Does not generate a WASTE_CLIENT_AUTH pre-shared key.', {
-    service: stringProp
+  tool('cdp_generate_service_auth', 'Generate a Basic auth password and the base64 ACCESS_CRED value for one caller. The service argument is the username the caller sends. Returns Password and Base64Credential. Does not write a file. Show the values to the user. Do not write them to git, Jira, a release note, mcp/.in, or mcp/.out. Does not generate a WASTE_CLIENT_AUTH pre-shared key.', localReads, {
+    service: str('The username the caller sends, usually the service name. Lowercase letters, digits, and hyphens.')
   }, ['service']),
-  tool('docker_service_start', 'Start Compose files under repos/ with docker compose up -d --wait. file is the base file. overrides is an optional list of extra -f files, in order. recreate adds --force-recreate. rebuild adds --build. Set both to build images and recreate containers. Omit both to reuse containers whose configuration has not changed. Returns when every container is running, and when every container that has a healthcheck is healthy. A failed healthcheck fails the tool. The reply starts with the docker command that ran.', serviceStartProps, ['repo', 'file']),
-  tool('docker_service_pull', 'Pull images for Compose files under repos/ with docker compose pull. file is the base file. overrides is an optional list of extra -f files, in order, the same list used to start. services is an optional list of Compose service names. Each name pulls that service image. Omit services to pull every image in the merged files. The reply starts with the docker command that ran.', servicePullProps, ['repo', 'file']),
-  tool('docker_service_stop', 'Stop one Compose project under repos/ with docker compose down. Pass the same file and overrides used to start it. The reply starts with the docker command that ran.', serviceProps, ['repo', 'file']),
-  tool('docker_service_status', 'Show docker compose ps for one Compose project under repos/. Pass the same file and overrides used to start it. The reply starts with the docker command that ran.', serviceProps, ['repo', 'file']),
-  tool('docker_service_logs', 'Show the last 200 log lines for one Compose project under repos/. Does not follow. Pass the same file and overrides used to start it. The reply starts with the docker command that ran.', serviceProps, ['repo', 'file']),
-  tool('docker_test_start', 'Build the repository Dockerfile and start that image with docker run -d. The image working directory is unchanged. .env and env.sh are mounted read-only into that directory when they exist. The entrypoint is sh -c, which sources those files and then runs ./entrypoint.sh. Returns when the container has started. Refuses when dwt-test-<repo> already exists. The reply starts with the docker command that ran. Do not print env.sh or .env.', testProps, ['repo']),
-  tool('docker_test_stop', 'Stop and remove the dwt-test-<repo> container with docker rm -f. The reply starts with the docker command that ran.', testProps, ['repo']),
-  tool('docker_test_status', 'Show docker ps for the dwt-test-<repo> container, including a finished run. The reply starts with the docker command that ran.', testProps, ['repo']),
-  tool('docker_test_logs', 'Show the last 200 log lines for the dwt-test-<repo> container. Does not follow. A finished run keeps its logs until stop. The reply starts with the docker command that ran.', testProps, ['repo']),
-  tool('docker_grid_start', 'Start selenium-chrome from digital-waste-tracking-fe-uat/compose.yml with docker compose up -d --wait. Returns when that container is running, and healthy when it has a healthcheck. When network is set, connect the container to that Docker network. When network is omitted, leave it on the Compose network. Refuses when selenium-chrome is already running. The reply starts with the docker command that ran.', gridProps, []),
-  tool('docker_grid_stop', 'Stop and remove the selenium-chrome service with docker compose rm -sf. The reply starts with the docker command that ran.', {}, []),
-  tool('docker_grid_status', 'Show docker compose ps -a for selenium-chrome, including a stopped container. The reply starts with the docker command that ran.', {}, []),
-  tool('docker_grid_logs', 'Show the last 200 log lines for selenium-chrome. Does not follow. The reply starts with the docker command that ran.', {}, [])
+  tool('docker_service_start', 'Start Compose files under repos/ with docker compose up -d --wait, run in that repository. file is the base file. overrides is an optional list of extra -f files, in order. recreate adds --force-recreate. rebuild adds --build. Set both to build images and recreate containers. Omit both to reuse containers whose configuration has not changed. Returns when every container is running, and when every container that has a healthcheck is healthy. A failed healthcheck fails the tool. The reply starts with the docker command that ran.', adds, serviceStartProps, ['repo', 'file']),
+  tool('docker_service_pull', 'Pull images for Compose files under repos/ with docker compose pull, run in that repository. file is the base file. overrides is an optional list of extra -f files, in order, the same list used to start. services is an optional list of Compose service names. Each name pulls that service image. Omit services to pull every image in the merged files. The reply starts with the docker command that ran.', adds, servicePullProps, ['repo', 'file']),
+  tool('docker_service_stop', 'Stop one Compose project under repos/ with docker compose down. Pass the same file and overrides used to start it. The reply starts with the docker command that ran.', localStops, serviceProps, ['repo', 'file']),
+  tool('docker_service_status', 'Show docker compose ps for one Compose project under repos/. Pass the same file and overrides used to start it. The reply starts with the docker command that ran.', localReads, serviceProps, ['repo', 'file']),
+  tool('docker_service_logs', 'Show the last 200 log lines for one Compose project under repos/. Does not follow. Pass the same file and overrides used to start it. The reply starts with the docker command that ran.', localReads, serviceProps, ['repo', 'file']),
+  tool('docker_test_start', 'Build the repository Dockerfile and start that image with docker run -d. The image working directory is unchanged. .env and env.sh are mounted read-only into that directory when they exist. The entrypoint is sh -c, which sources those files and then runs ./entrypoint.sh. Returns when the container has started. Refuses when dwt-test-<repo> already exists. The reply starts with the docker command that ran. Do not print env.sh or .env.', adds, testProps, ['repo']),
+  tool('docker_test_stop', 'Stop and remove the dwt-test-<repo> container with docker rm -f. The reply starts with the docker command that ran.', localStops, testProps, ['repo']),
+  tool('docker_test_status', 'Show docker ps for the dwt-test-<repo> container, including a finished run. The reply starts with the docker command that ran.', localReads, testProps, ['repo']),
+  tool('docker_test_logs', 'Show the last 200 log lines for the dwt-test-<repo> container. Does not follow. A finished run keeps its logs until stop. The reply starts with the docker command that ran.', localReads, testProps, ['repo']),
+  tool('docker_grid_start', 'Start selenium-chrome from digital-waste-tracking-fe-uat/compose.yml with docker compose up -d --wait. Returns when that container is running, and healthy when it has a healthcheck. When network is set, connect the container to that Docker network. When network is omitted, leave it on the Compose network. Refuses when selenium-chrome is already running. The reply starts with the docker command that ran.', adds, gridProps, []),
+  tool('docker_grid_stop', 'Stop and remove the selenium-chrome service with docker compose rm -sf. The reply starts with the docker command that ran.', localStops, {}, []),
+  tool('docker_grid_status', 'Show docker compose ps -a for selenium-chrome, including a stopped container. The reply starts with the docker command that ran.', localReads, {}, []),
+  tool('docker_grid_logs', 'Show the last 200 log lines for selenium-chrome. Does not follow. The reply starts with the docker command that ran.', localReads, {}, [])
 ]
 
 /**
@@ -164,11 +232,11 @@ export async function callTool (name, args) {
     return node('confluence/create-page.js', [
       plain(args.parent, 'parent'),
       plain(args.title, 'title'),
-      draftFile(args.bodyFile, '.tmp/confluence-drafts')
+      standardDraft(args.bodyFile, confluenceBodyDraft(pageSlug(args.title)), confluencePages)
     ])
   }
   if (name === 'confluence_update_page') {
-    const argv = [plain(args.page, 'page'), draftFile(args.bodyFile, '.tmp/confluence-drafts')]
+    const argv = [plain(args.page, 'page'), standardDraft(args.bodyFile, confluenceBodyDraft(pageId(args.page)), confluencePages)]
     if (args.title != null) argv.push(plain(args.title, 'title'))
     return node('confluence/update-page.js', argv)
   }
@@ -176,7 +244,13 @@ export async function callTool (name, args) {
   if (name === 'github_auth_status') return authStatus()
   if (name === 'github_get_defra_team_repos') return defraTeamRepos()
   if (name === 'github_get_pull_request_service_version') {
-    return bash('github/pr-version.sh', pullRequestArgs(args))
+    const argv = pullRequestArgs(args)
+    await bash('github/pr-version.sh', argv)
+    const parsed = argv.length === 2
+      ? { repo: argv[0].split('/')[1], number: argv[1] }
+      : { repo: argv[0].match(/github\.com\/[^/]+\/([^/]+)\/pull\/(\d+)/)[1], number: argv[0].match(/github\.com\/[^/]+\/([^/]+)\/pull\/(\d+)/)[2] }
+    const dir = pullRequestVersionDir(parsed.repo, parsed.number)
+    return fetchReceipt('pull request', dir, [join(dir, 'version.txt'), join(dir, 'version.json')])
   }
   if (name === 'github_get_pull_request_service_versions') {
     return bash('github/pr-versions-from-file.sh', [githubTxt(args.githubFile)])
@@ -358,11 +432,24 @@ async function defraTeamRepos () {
   }
   if (!/^[a-z0-9-]+$/.test(slug)) throw new Error('Error: team slug is not a safe name')
   const repos = await gh(['api', '--paginate', `orgs/DEFRA/teams/${slug}/repos`, '--jq', '.[] | [.name, .ssh_url] | @tsv'])
-  const out = join(root, '.tmp', 'defra-team-repos')
+  const out = join(outRoot(), 'defra-team-repos')
   mkdirSync(out, { recursive: true })
-  writeFileSync(join(out, 'repos.tsv'), repos.endsWith('\n') || repos === '' ? repos : `${repos}\n`)
-  writeFileSync(join(out, 'team.txt'), `${teamName}\n${slug}\n`)
-  return `Team: ${teamName} (${slug})\nSaved: ${join(out, 'team.txt')}\nSaved: ${join(out, 'repos.tsv')}`
+  const tsv = repos.endsWith('\n') || repos === '' ? repos : `${repos}\n`
+  const listed = tsv.split('\n').filter(Boolean).map((line) => {
+    const [name, sshUrl] = line.split('\t')
+    return { name, sshUrl }
+  })
+  const saved = [
+    join(out, 'team.txt'),
+    join(out, 'team.json'),
+    join(out, 'repos.tsv'),
+    join(out, 'repos.json')
+  ]
+  writeFileSync(saved[0], `${teamName}\n${slug}\n`)
+  writeFileSync(saved[1], JSON.stringify({ name: teamName, slug }, null, 2) + '\n')
+  writeFileSync(saved[2], tsv)
+  writeFileSync(saved[3], JSON.stringify({ team: teamName, slug, repos: listed }, null, 2) + '\n')
+  return fetchReceipt('DEFRA team repositories', out, saved)
 }
 
 /**
@@ -391,9 +478,9 @@ function pullRequestArgs (args) {
  * @returns {string}
  */
 function githubTxt (value) {
-  const file = draftFile(value, '.tmp/jira-tickets')
-  if (!/\/\.tmp\/jira-tickets\/[A-Z][A-Z0-9]+-\d+\/github\.txt$/.test(file)) {
-    throw new Error('Error: pass .tmp/jira-tickets/<KEY>/github.txt')
+  const file = draftFile(value, ticketFolders)
+  if (!/\/mcp\/\.out\/jira-tickets\/[A-Z][A-Z0-9]+-\d+\/github\.txt$/.test(file)) {
+    throw new Error(`Error: pass ${ticketFolders}/<KEY>/github.txt`)
   }
   return file
 }
@@ -429,17 +516,16 @@ function createReleaseArgs (args) {
     '--release-date', plain(args.releaseDate, 'releaseDate'),
     '--tickets', plain(args.tickets, 'tickets')
   ]
-  if (args.descriptionFile != null) argv.push('--description-file', draftFile(args.descriptionFile, '.tmp/jira-releases'))
+  if (args.descriptionFile != null) argv.push('--description-file', standardDraft(args.descriptionFile, jiraDescriptionDraft('new'), releaseDrafts))
   if (args.descriptionText != null) argv.push('--description-text', plain(args.descriptionText, 'descriptionText'))
   if (args.descriptionFormat != null) argv.push('--description-format', plain(args.descriptionFormat, 'descriptionFormat'))
-  if (args.releaseNotesFile != null) argv.push('--release-notes-file', draftFile(args.releaseNotesFile, '.tmp/jira-releases'))
-  if (args.stages != null) argv.push('--stages', plain(args.stages, 'stages'))
+  if (args.releaseNotesFile != null) argv.push('--release-notes-file', standardDraft(args.releaseNotesFile, jiraReleaseNotesDraft('new'), releaseDrafts))
   if (args.relatedWorkUrl != null) argv.push('--related-work-url', plain(args.relatedWorkUrl, 'relatedWorkUrl'))
   if (args.relatedWorkTitle != null) argv.push('--related-work-title', plain(args.relatedWorkTitle, 'relatedWorkTitle'))
   if (args.relatedWorkCategory != null) argv.push('--related-work-category', plain(args.relatedWorkCategory, 'relatedWorkCategory'))
   if (args.released === true) argv.push('--released')
   if (args.dryRun === true) argv.push('--dry-run')
-  rejectUnknown(args, ['project', 'releaseName', 'releaseDate', 'tickets', 'descriptionFile', 'descriptionText', 'descriptionFormat', 'releaseNotesFile', 'stages', 'released', 'dryRun', 'relatedWorkUrl', 'relatedWorkTitle', 'relatedWorkCategory'])
+  rejectUnknown(args, ['project', 'releaseName', 'releaseDate', 'tickets', 'descriptionFile', 'descriptionText', 'descriptionFormat', 'releaseNotesFile', 'released', 'dryRun', 'relatedWorkUrl', 'relatedWorkTitle', 'relatedWorkCategory'])
   return argv
 }
 
@@ -448,18 +534,19 @@ function createReleaseArgs (args) {
  * @returns {string[]}
  */
 function editReleaseArgs (args) {
-  const argv = ['--project', projectKey(args.project), '--version', plain(args.version, 'version')]
+  const version = plain(args.version, 'version')
+  const id = versionId(version)
+  const argv = ['--project', projectKey(args.project), '--version', version]
   if (args.releaseName != null) argv.push('--release-name', plain(args.releaseName, 'releaseName'))
   if (args.releaseDate != null) argv.push('--release-date', plain(args.releaseDate, 'releaseDate'))
   if (args.tickets != null) argv.push('--tickets', plain(args.tickets, 'tickets'))
-  if (args.descriptionFile != null) argv.push('--description-file', draftFile(args.descriptionFile, '.tmp/jira-releases'))
+  if (args.descriptionFile != null) argv.push('--description-file', standardDraft(args.descriptionFile, jiraDescriptionDraft(id), releaseDrafts))
   if (args.descriptionText != null) argv.push('--description-text', plain(args.descriptionText, 'descriptionText'))
-  if (args.releaseNotesFile != null) argv.push('--release-notes-file', draftFile(args.releaseNotesFile, '.tmp/jira-releases'))
+  if (args.releaseNotesFile != null) argv.push('--release-notes-file', standardDraft(args.releaseNotesFile, jiraReleaseNotesDraft(id), releaseDrafts))
   if (args.descriptionFormat != null) argv.push('--description-format', plain(args.descriptionFormat, 'descriptionFormat'))
-  if (args.stages != null) argv.push('--stages', plain(args.stages, 'stages'))
   if (args.released === true) argv.push('--released')
   if (args.dryRun === true) argv.push('--dry-run')
-  rejectUnknown(args, ['project', 'version', 'releaseName', 'releaseDate', 'tickets', 'descriptionFile', 'descriptionText', 'descriptionFormat', 'releaseNotesFile', 'stages', 'released', 'dryRun'])
+  rejectUnknown(args, ['project', 'version', 'releaseName', 'releaseDate', 'tickets', 'descriptionFile', 'descriptionText', 'descriptionFormat', 'releaseNotesFile', 'released', 'dryRun'])
   return argv
 }
 
@@ -519,6 +606,53 @@ function draftFile (value, prefix) {
 }
 
 /**
+ * @param {unknown} value
+ * @param {string} expected
+ * @param {string} prefix
+ * @returns {string}
+ */
+function standardDraft (value, expected, prefix) {
+  const file = draftFile(value, prefix)
+  const want = existsSync(expected) ? realpathSync(expected) : expected
+  if (file !== want) throw new Error(`Error: pass ${relative(root, expected)}`)
+  return file
+}
+
+/**
+ * @param {unknown} value
+ * @returns {string}
+ */
+function versionId (value) {
+  const version = plain(value, 'version')
+  if (/^\d+$/.test(version)) return version
+  const match = version.match(/\/versions\/(\d+)/)
+  if (!match) throw new Error('Error: pass a numeric version id or a release URL')
+  return match[1]
+}
+
+/**
+ * @param {unknown} value
+ * @returns {string}
+ */
+function pageId (value) {
+  const page = plain(value, 'page')
+  if (/^\d+$/.test(page)) return page
+  const match = page.match(/\/pages\/(\d+)/)
+  if (!match) throw new Error('Error: pass a numeric page id or a Confluence page URL')
+  return match[1]
+}
+
+/**
+ * @param {unknown} value
+ * @returns {string}
+ */
+function pageSlug (value) {
+  const name = folderSlug(plain(value, 'title'))
+  if (!name) throw new Error('Error: title is empty')
+  return name
+}
+
+/**
  * @param {string} text
  * @returns {string}
  */
@@ -532,5 +666,5 @@ function redact (text) {
  */
 function cap (text) {
   if (text.length <= outputLimit) return text
-  return `${text.slice(0, outputLimit)}\n\n[truncated — read the files written under .tmp/]`
+  return `${text.slice(0, outputLimit)}\n\n[truncated — read the files written under mcp/.out/]`
 }

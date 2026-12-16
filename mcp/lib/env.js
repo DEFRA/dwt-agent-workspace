@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 
 /**
- * Workspace root, the directory that contains `.env.example`.
+ * Workspace root, the directory that contains `mcp/`.
  * @returns {string}
  */
 export function workspaceRoot () {
@@ -14,25 +14,33 @@ export function workspaceRoot () {
 }
 
 /**
- * Load the workspace `.env` into `process.env` when the file exists.
+ * The `mcp/` directory. The server's `.env`, `.in/`, `.out/`, and `.dockercache/` live here.
+ * @returns {string}
+ */
+export function mcpRoot () {
+  return join(root, 'mcp')
+}
+
+/**
+ * Load `mcp/.env` into `process.env` when the file exists.
  * A variable already set in the environment is left as it is.
  * When the file is missing, the current environment is left as it is.
  */
 export function loadWorkspaceEnv () {
-  const envFile = join(root, '.env')
+  const envFile = join(mcpRoot(), '.env')
   if (!existsSync(envFile)) return
   loadEnvFile(envFile)
 }
 
 /**
- * Load `.env`, then stop when the Atlassian user or token is empty.
+ * Load `mcp/.env`, then stop when the Atlassian user or token is empty.
  * @param {number} [status]
  */
 export function requireAtlassianEnv (status = 1) {
   loadWorkspaceEnv()
   if (!process.env.ATLASSIAN_USER || !process.env.ATLASSIAN_TOKEN) {
-    console.error('Error: ATLASSIAN_USER and ATLASSIAN_TOKEN must be set in .env at the workspace root.')
-    console.error('Copy .env.example to .env and fill in both values.')
+    console.error('Error: ATLASSIAN_USER and ATLASSIAN_TOKEN must be set in mcp/.env.')
+    console.error('Copy mcp/.env.example to mcp/.env and fill in both values.')
     process.exit(status)
   }
 }

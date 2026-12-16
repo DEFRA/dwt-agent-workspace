@@ -9,7 +9,7 @@ import { assignIssues } from './assign-issues.js'
 import { checkExistingRelease } from './check-existing-release.js'
 import { linkRelatedWork } from './link-related-work.js'
 import { resolveProjectId } from './resolve-project-id.js'
-import { setReleaseStages } from './set-release-stages.js'
+import { releaseStageNames, setReleaseStages } from './set-release-stages.js'
 import { writeReleaseNotes } from './write-release-notes.js'
 
 /**
@@ -28,8 +28,6 @@ function parseArgs (argv) {
     descriptionFormat: 'markdown',
     releaseNotesFile: '',
     releaseDate: '',
-    stages: '',
-    stagesSet: false,
     released: false,
     dryRun: false,
     relatedWorkUrl: '',
@@ -48,7 +46,6 @@ function parseArgs (argv) {
     else if (arg === '--description-format') options.descriptionFormat = next()
     else if (arg === '--release-notes-file') options.releaseNotesFile = next()
     else if (arg === '--release-date') options.releaseDate = next()
-    else if (arg === '--stages') { options.stages = next(); options.stagesSet = true }
     else if (arg === '--released') options.released = true
     else if (arg === '--dry-run') options.dryRun = true
     else if (arg === '--related-work-url') options.relatedWorkUrl = next()
@@ -64,8 +61,7 @@ function usage () {
     'Usage:',
     '  node create-release.js --project DWTC --release-name "RoW enhancements v1" \\',
     '    --release-date 2026-11-24 --tickets "DWTC-259,DWTC-260" \\',
-    '    --description-file description.md --release-notes-file release-notes.md \\',
-    '    [--stages "Planned,Ext-Test,Released"]'
+    '    --description-file mcp/.in/jira-releases/new/description.txt --release-notes-file mcp/.in/jira-releases/new/release-notes.md'
   ].join('\n'))
 }
 
@@ -82,7 +78,6 @@ export async function createRelease (argv) {
   if (options.descriptionFile && options.descriptionText) throw new Error('Error: use only one of --description-file or --description-text')
   if (!options.releaseDate) throw new Error('Error: --release-date is required')
   if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(options.releaseDate)) throw new Error(`Error: --release-date must be YYYY-MM-DD (got: '${options.releaseDate}')`)
-  if (!options.stagesSet) options.stages = 'Planned,Ext-Test,Released'
   requireAtlassianEnv(2)
   const projectKey = options.project.toUpperCase()
   mkdirSync(options.outputDir, { recursive: true })
@@ -109,7 +104,7 @@ export async function createRelease (argv) {
     console.log(`  Project: ${projectKey} (${projectId})`)
     console.log(`  Name: ${versionName}`)
     console.log(`  Release date: ${options.releaseDate}`)
-    if (options.stages) console.log(`  Release stages: ${options.stages}`)
+    console.log(`  Release stages: ${releaseStageNames.join(', ')}`)
     console.log(`  Tickets: ${options.tickets}`)
     console.log(`  Description format: ${options.descriptionFormat}`)
     if (options.releaseNotesFile) console.log(`  Release Notes section: ${options.releaseNotesFile}`)
@@ -132,7 +127,7 @@ export async function createRelease (argv) {
   if (response?.errorMessages || response?.errors) throw new Error(`Error: ${errorText(response)}`)
   const versionId = String(response.id)
   const createdName = response.name
-  if (options.stages) await setReleaseStages({ project: projectKey, versionId, stages: options.stages })
+  await setReleaseStages({ project: projectKey, versionId })
   const assignments = await assignIssues(versionId, options.tickets, options.outputDir)
   if (options.releaseNotesFile) {
     copyFileSync(options.releaseNotesFile, join(options.outputDir, 'release-notes.md'))
@@ -159,7 +154,7 @@ export async function createRelease (argv) {
       url: releaseUrl,
       releaseReportUrl: `${releaseUrl}/tab/release-report-all-issues`,
       releaseDate: options.releaseDate || null,
-      stages: options.stages ? options.stages.split(',').map((stage) => stage.trim()) : null,
+      stages: releaseStageNames,
       released: options.released
     },
     tickets,

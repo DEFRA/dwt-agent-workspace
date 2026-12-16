@@ -7,7 +7,7 @@ description: Clones the DEFRA team repository list into repos/ after github_get_
 
 Call `github_get_defra_team_repos` before anything else. That tool is on the MCP server. What the tool does is in [use-mcp](../use-mcp/SKILL.md). The call is required. The script only reads the file that tool writes, and the script exits when the file is missing. When the tool is missing, stop and tell the user to connect the server. When `gh` is not signed in, follow `use-mcp` and stop until the user has signed in.
 
-Read `.tmp/defra-team-repos/team.txt` and `.tmp/defra-team-repos/repos.tsv`. Then, from the workspace root:
+Read `mcp/.out/defra-team-repos/team.txt` and `mcp/.out/defra-team-repos/repos.tsv`. Then, from the workspace root:
 
 ```bash
 bash .agents/skills/seed-repos/scripts/seed-repos.sh

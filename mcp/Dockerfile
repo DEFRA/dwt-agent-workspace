@@ -22,8 +22,14 @@ RUN apt-get update \
     "docker-ce-cli=${DOCKER_CLI_VERSION}" \
     "docker-compose-plugin=${COMPOSE_VERSION}" \
     "docker-buildx-plugin=${BUILDX_VERSION}" \
-  && rm -rf /var/lib/apt/lists/* /tmp/gh.tgz /tmp/gh_${GH_VERSION}_linux_${arch}
+  && rm -rf /var/lib/apt/lists/* /tmp/gh.tgz /tmp/gh_${GH_VERSION}_linux_${arch} \
+  && mkdir -p /home/dwt/.config/gh \
+  && chmod 0777 /home/dwt
 
+# The container runs as the user who started it. That user has no account in the image,
+# so gh and the Docker CLI keep their files in a home directory any user can write.
+ENV HOME=/home/dwt
+
+# The workspace is mounted. The image holds no copy of mcp/.
 WORKDIR /workspace
-COPY . /workspace/mcp
 CMD ["node", "mcp/src/server.js"]

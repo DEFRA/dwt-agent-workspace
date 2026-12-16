@@ -34,9 +34,11 @@ When a change alters how this workspace, or a repository in it, is meant to work
 
 Service repositories are cloned into `./repos/`. That directory is gitignored. When the work is in `./repos/<name>/`, follow that repository and read the skill `use-<name>`, when that folder exists. The secret-file rule below still applies there. Read `use-waste-tracking-phases` before editing code or docs for the waste movement services, or writing a release note.
 
-The `jira_`, `confluence_`, and `github_` tools write a fetch under `./.tmp/`. `./.tmp/` is gitignored. Read the files the tool wrote. `use-mcp` names the paths.
+Scratch files for this workspace go in `./.tmp/`. A file generated for someone to open or share goes in `./.tmp/generated/`. Keep the filename and tell the user the path. `./.tmp/` is gitignored.
 
-A write to Jira or Confluence is a draft under `./.tmp/` first. Show that draft and wait for the user to confirm before calling the publish tool.
+The server speaks stdio. Stdio can hit a character limit, so a fetch is written under `./mcp/.out/` and a write to Jira or Confluence reads a draft under `./mcp/.in/`. `./mcp/.in/`, `./mcp/.out/`, and `./mcp/.dockercache/` are gitignored. Read the files the tool wrote. `use-mcp` names the paths.
+
+A write to Jira or Confluence is a draft under `./mcp/.in/` first. `use-mcp` names the folder and the file. Show that draft and wait for the user to confirm before calling the publish tool.
 
 `./changes/` in this workspace records work that spans repositories, and work for a repository that does not keep its own `./repos/<name>/changes/` folder. The `use-workspace-changes` skill owns that rule.
 
@@ -44,17 +46,21 @@ A write to Jira or Confluence is a draft under `./.tmp/` first. Show that draft 
 
 Read `use-mcp` before calling a `jira_`, `confluence_`, `github_`, `cdp_`, or `docker_` tool. That skill says what each tool does. The server is `./mcp`. The user starts the container with `mcp/bin/up` and stops it with `mcp/bin/down`. The MCP client only connects. Do not start the container. When those tools are missing, tell the user to start the container and connect the server.
 
-`ATLASSIAN_USER`, `ATLASSIAN_TOKEN`, and `DWT_TEAM` live in `./.env`. Scripts load that file. The GitHub team for this workspace is Digital Waste Tracking. `DWT_TEAM` is the person's team inside Digital Waste Tracking. GitHub does not hold those teams. Scripts read it with `dwtTeam()` from `./mcp/lib/env.js`. When a script says the Atlassian variables are missing, tell the user to copy `./.env.example` to `./.env` and fill in both values. Do not print those values. Do not write them to `.tmp`, a skill, or chat. Do not ask the user to export them in a shell profile.
+Do not run `docker` or `docker compose` from the shell. Use the `docker_` tools.
+
+`ATLASSIAN_USER`, `ATLASSIAN_TOKEN`, and `DWT_TEAM` live in `./mcp/.env`. Scripts load that file. The GitHub team for this workspace is Digital Waste Tracking. `DWT_TEAM` is the person's team inside Digital Waste Tracking. GitHub does not hold those teams. Scripts read it with `dwtTeam()` from `./mcp/lib/env.js`. When a script says the Atlassian variables are missing, tell the user to copy `./mcp/.env.example` to `./mcp/.env` and fill in both values. Do not print those values. Do not write them to `mcp/.in`, `mcp/.out`, a skill, or chat. Do not ask the user to export them in a shell profile.
 
 ## Permissions
 
-`.cursorignore` keeps files named `.env`, `.env.sh`, `env.sh`, and `env` out of Cursor, at any depth. `.env.example` and `env.sh.template` stay visible. It also lists files under `repos/` whose text carries an Official-Sensitive marking.
+`.cursorignore` keeps files named `.env`, `.env.sh`, `env.sh`, and `env` out of Cursor, at any depth. `mcp/.env.example` and `env.sh.template` stay visible. It also lists files under `repos/` whose text carries an Official-Sensitive marking.
 
-Deny rules for secret files and the agent config directories are in `./.grok/config.toml` and `./.claude/settings.json`. They deny reads and edits of `.env`, `.env.sh`, and `env.sh`, edits under `.grok/`, `.cursor/`, and `.claude/`, and shell commands that name those files or directories. `./.claude/settings.json` lists those paths as `Read` denies. A `Read` deny also blocks `Edit` and `Write` on the same path. The paths are a file named `env`, each Official-Sensitive path listed in `.cursorignore`, and `.grok/`, `.cursor/`, and `.claude/`. `.env.example` and `env.sh.template` stay readable.
+`.claude/settings.json` lists those secret filenames, the Official-Sensitive paths, and `.grok/`, `.cursor/`, and `.claude/` as `Read` denies. A `Read` deny also blocks `Edit` and `Write` on the same path. It denies `Bash(docker *)`. Claude's permission mode is `manual`. The allow list is empty.
 
-These files apply for Claude, the Grok terminal UI, and Grok Build. That is the current set. They block the reads, edits, and shell commands named above. They do not block every way of opening one of those files. Both files set an empty allow list. Claude’s permission mode is `manual`. The Grok terminal UI’s permission mode is `ask`. Both prompt before edits, shell commands, and network calls. Claude reads `./.claude/settings.json`. The Grok terminal UI reads `./.grok/config.toml` and `./.claude/settings.json`. Grok Build applies the deny rules in `./.grok/config.toml` through `./.cursor/hooks.json`. The hook denies a read, an edit, a delete, or a shell command when that call matches one of those rules. A delete uses the edit rules. `./.cursor/permissions.json` tells Auto-review to block any shell command, MCP call, or fetch that would read, write, or send material marked Official-Sensitive, Internal-Sensitive, Secret, or Top Secret. It also blocks any call that would read a file named `env`, `.env`, `env.sh`, or `.env.sh` at any depth. `.env.example` and `env.sh.template` stay allowed. It also blocks a shell command that runs docker or docker compose. A stack uses the `docker_service` tools, a test uses the `docker_test` tools, and the Selenium grid uses the `docker_grid` tools. The secret-file instruction under Always still applies to every agent.
+`.cursor/permissions.json` tells Auto-review to block any shell command, MCP call, or fetch that would read, write, or send material marked Official-Sensitive, Internal-Sensitive, Secret, or Top Secret. It also blocks any call that would read a file named `env`, `.env`, `env.sh`, or `.env.sh` at any depth. `mcp/.env.example` and `env.sh.template` stay allowed. It also blocks a shell command that runs docker or docker compose. A stack uses the `docker_service` tools, a test uses the `docker_test` tools, and the Selenium grid uses the `docker_grid` tools.
+
+These files block the reads, edits, and shell commands named above. They do not block every way of opening one of those files. The secret-file instruction under Always still applies to every agent.
 
 ## Always
 
 - Do not run git in this workspace unless the user asks in the current request. Read the `use-git` skill before any git command.
-- **Secret files:** At the workspace root and at any depth, including under `./repos/`, exclude `./.env`, `./.env.sh`, `./env.sh`, and `./env`, and any file with those same names. Do not inspect or disclose their contents through shell commands or other tools. Use templates such as `./.env.example` and `./repos/<name>/env.sh.template` for configuration names. Existing scripts may load credentials internally without exposing their values.
+- **Secret files:** At the workspace root and at any depth, including under `./repos/` and `./mcp/`, exclude `./.env`, `./.env.sh`, `./env.sh`, and `./env`, and any file with those same names. Do not inspect or disclose their contents through shell commands or other tools. Use templates such as `./mcp/.env.example` and `./repos/<name>/env.sh.template` for configuration names. Existing scripts may load credentials internally without exposing their values.

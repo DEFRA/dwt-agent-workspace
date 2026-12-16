@@ -1,9 +1,8 @@
 import { pathToFileURL } from 'node:url'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
 import { atlassianJson } from '../../lib/atlassian.js'
 import { confluenceBaseUrl, requireAtlassianEnv } from '../../lib/env.js'
-import { confluenceSearchFile } from '../../lib/tmp.js'
+import { confluenceSearchDir, confluenceSearchFile, confluenceSearchJson, fetchReceipt } from '../../lib/tmp.js'
 
 function columns (lines) {
   const rows = lines.filter((line) => line !== '').map((line) => line.split('\t'))
@@ -29,6 +28,17 @@ export async function searchText (argv) {
   const spaceKey = argv[1] || ''
   const format = argv[2] || 'list'
   if (!query) throw new Error('Usage: node search.js "query" [space_key] [format]')
+  const response = await searchResponse(query, spaceKey)
+  if (format === 'json') return JSON.stringify(response, null, 2)
+  return searchList(query, spaceKey, response)
+}
+
+/**
+ * @param {string} query
+ * @param {string} spaceKey
+ * @returns {Promise<object>}
+ */
+async function searchResponse (query, spaceKey) {
   requireAtlassianEnv()
   const escaped = query.replaceAll('"', '\\"')
   const cql = spaceKey
@@ -39,24 +49,45 @@ export async function searchText (argv) {
     limit: '25',
     expand: 'space,version'
   })
-  const base = confluenceBaseUrl()
-  const response = await atlassianJson(`${base}/rest/api/content/search?${params}`)
+  const response = await atlassianJson(`${confluenceBaseUrl()}/rest/api/content/search?${params}`)
   if (response?.statusCode) throw new Error(response.message || 'Unknown error')
-  if (format === 'json') return JSON.stringify(response)
+  return response
+}
+
+/**
+ * @param {string} query
+ * @param {string} spaceKey
+ * @param {object} response
+ * @returns {string}
+ */
+function searchList (query, spaceKey, response) {
+  const base = confluenceBaseUrl()
   const rows = (response.results || []).map((page) => `${page.id}\t${page.space.key}\t${page.title}\t${base}/spaces/${page.space.key}/pages/${page.id}`)
   const where = spaceKey ? ` in space ${spaceKey}` : ''
   return [`=== Confluence search: "${query}"${where} (${response.size} results) ===`, columns(rows)].join('\n')
 }
 
+/**
+ * Write one Confluence search into `mcp/.out/confluence-searches/<slug>/`.
+ * @param {string[]} argv
+ */
+export async function fetchSearch (argv) {
+  const query = argv[0] || ''
+  const spaceKey = argv[1] || ''
+  const dir = confluenceSearchDir(query, spaceKey)
+  mkdirSync(dir, { recursive: true })
+  const textPath = confluenceSearchFile(query, spaceKey)
+  const jsonPath = confluenceSearchJson(query, spaceKey)
+  if (!query) throw new Error('Usage: node search.js "query" [space_key] [format]')
+  const response = await searchResponse(query, spaceKey)
+  const text = searchList(query, spaceKey, response)
+  writeFileSync(textPath, text.endsWith('\n') ? text : `${text}\n`)
+  writeFileSync(jsonPath, JSON.stringify(response, null, 2) + '\n')
+  console.log(fetchReceipt('search', dir, [textPath, jsonPath]))
+}
+
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  Promise.resolve((async (argv) => {
-  const text = await searchText([argv[0] || '', argv[1] || '', 'list'])
-  const file = confluenceSearchFile(argv[0] || '', argv[1] || '')
-  mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, text.endsWith('\n') ? text : `${text}\n`)
-  console.log(text)
-  console.log(`\nSaved: ${file}`)
-})(process.argv.slice(2))).catch((error) => {
+  Promise.resolve(fetchSearch(process.argv.slice(2))).catch((error) => {
     console.error(error instanceof Error ? error.message : String(error))
     process.exit(1)
   })

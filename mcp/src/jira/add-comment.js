@@ -1,9 +1,9 @@
 import { pathToFileURL } from 'node:url'
 import { readFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { basename } from 'node:path'
 import { jira } from '../../lib/atlassian.js'
 import { errorText, jiraBaseUrl, requireAtlassianEnv } from '../../lib/env.js'
-import { jiraTicketDir, rejectOutputArg } from '../../lib/tmp.js'
+import { jiraCommentDraft, jiraTicketDir, rejectOutputArg } from '../../lib/tmp.js'
 
 /**
  * Post the drafted comment on a Jira issue.
@@ -14,7 +14,7 @@ export async function addComment (ticket) {
   if (!ticket) throw new Error('Usage: node add-comment.js DWTC-354')
   const dir = jiraTicketDir(ticket)
   const key = basename(dir)
-  const draftPath = join(dir, 'comment-draft.txt')
+  const draftPath = jiraCommentDraft(ticket)
   let body
   try { body = readFileSync(draftPath, 'utf8') } catch { throw new Error(`Error: comment draft not found: ${draftPath}`) }
   if (!body.trim()) throw new Error(`Error: comment draft is empty: ${draftPath}`)

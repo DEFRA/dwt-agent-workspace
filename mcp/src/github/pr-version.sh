@@ -57,26 +57,52 @@ if [[ "$service" == "true" && -n "$sha" ]]; then
   tag=${tag%%$'\n'*}
 fi
 
-cat <<EOF
+version="(own version on merge to main — not a service version)"
+note="${repo} mints its own version on merge to main. That version is not a service version."
+if [[ -n "$tag" ]]; then
+  version=$tag
+  note=
+elif [[ "$service" == "true" ]]; then
+  version="(not found on merge commit)"
+  note=$'CDP service repos should tag the merge commit when Publish workflow runs.\nCheck the Publish workflow run on main for this merge.'
+fi
+
+text=$(cat <<EOF
 === PR ${org}/${repo}#${number} ===
 Title: ${title}
 URL: ${url}
 Merged: ${merged_at}
 Merge commit: ${sha}
 Service repo: ${service}
+Version: ${version}
 EOF
-
-if [[ -n "$tag" ]]; then
-  echo "Version: ${tag}"
-elif [[ "$service" == "true" ]]; then
-  cat <<EOF
-Version: (not found on merge commit)
-Note: CDP service repos should tag the merge commit when Publish workflow runs.
-Check the Publish workflow run on main for this merge.
-EOF
-else
-  cat <<EOF
-Version: (own version on merge to main — not a service version)
-Note: ${repo} mints its own version on merge to main. That version is not a service version.
-EOF
+)
+if [[ -n "$note" ]]; then
+  text+=$'\n'"Note: ${note}"
 fi
+
+script_dir=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$script_dir/../../.." && pwd)
+dir="$root/mcp/.out/pr-versions/${repo}-${number}"
+mkdir -p "$dir"
+printf '%s\n' "$text" > "$dir/version.txt"
+node --input-type=module -e '
+import { writeFileSync } from "node:fs"
+const [dir, org, repo, number, title, url, mergedAt, sha, service, tag, version] = process.argv.slice(1)
+const note = process.argv[12] || ""
+writeFileSync(dir + "/version.json", JSON.stringify({
+  org,
+  repo,
+  number,
+  title,
+  url,
+  mergedAt,
+  sha,
+  service: service === "true",
+  tag: tag || null,
+  version: version.startsWith("(") ? null : version,
+  note: note || null
+}, null, 2) + "\n")
+' "$dir" "$org" "$repo" "$number" "$title" "$url" "$merged_at" "$sha" "$service" "$tag" "$version" "$note"
+
+printf '%s\n' "$text"

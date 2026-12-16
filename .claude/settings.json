@@ -14,6 +14,7 @@
       "Read(**/.grok/**)",
       "Read(**/.cursor/**)",
       "Read(**/.claude/**)",
+      "Bash(docker *)",
       "Read(repos/cdp-documentation/service-standard/secure-and-private-service.md)",
       "Read(repos/digital-waste-tracking-docs/scripts/build-sadd.js)",
       "Read(repos/digital-waste-tracking-docs/technology/quality-assurance-view/solution-overview/solution-overview.md)",

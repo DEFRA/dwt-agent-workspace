@@ -1,7 +1,7 @@
 import { pathToFileURL } from 'node:url'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { jiraReleaseDir, rejectOutputArg } from '../../lib/tmp.js'
+import { fetchReceipt, jiraReleaseDir, rejectOutputArg } from '../../lib/tmp.js'
 import { releaseText } from './release.js'
 import { releaseIssues } from './release-issues.js'
 import { releaseRelatedWork } from './release-related-work.js'
@@ -10,7 +10,7 @@ import { releaseStages } from './release-stages.js'
 
 /**
  * Fetch status, dates, stage, tickets, related work, and the Release Notes section.
- * Writes `.tmp/jira-releases/<id>/`.
+ * Writes `mcp/.out/jira-releases/<id>/`.
  * @param {string[]} argv
  */
 export async function fetchRelease (argv) {
@@ -22,13 +22,14 @@ export async function fetchRelease (argv) {
   mkdirSync(outputDir, { recursive: true })
   const releaseArgs = versionName ? [input, versionName, 'full'] : [input, 'full']
   const jsonArgs = versionName ? [input, versionName, 'json'] : [input, 'json']
-  writeFileSync(join(outputDir, 'release.txt'), (await releaseText(releaseArgs)) + '\n')
-  writeFileSync(join(outputDir, 'release.json'), (await releaseText(jsonArgs)) + '\n')
-  await releaseIssues(input, versionName)
-  await releaseSections(input, versionName)
-  await releaseRelatedWork(input, versionName)
-  await releaseStages(input, versionName)
-  console.log(`Fetched release into ${outputDir}`)
+  const saved = [join(outputDir, 'release.txt'), join(outputDir, 'release.json')]
+  writeFileSync(saved[0], (await releaseText(releaseArgs)) + '\n')
+  writeFileSync(saved[1], (await releaseText(jsonArgs)) + '\n')
+  saved.push(...await releaseIssues(input, versionName))
+  saved.push(...await releaseSections(input, versionName))
+  saved.push(...await releaseRelatedWork(input, versionName))
+  saved.push(...await releaseStages(input, versionName))
+  console.log(fetchReceipt('release', outputDir, saved))
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

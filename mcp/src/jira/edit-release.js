@@ -7,11 +7,10 @@ import { jiraReleaseDir } from '../../lib/tmp.js'
 import { formatDescription } from '../../lib/markdown.js'
 import { resolveReleaseId } from './resolve-release-id.js'
 import { assignIssues } from './assign-issues.js'
-import { setReleaseStages } from './set-release-stages.js'
 import { writeReleaseNotes } from './write-release-notes.js'
 
 /**
- * Change an existing Jira fix version.
+ * Change an existing Jira fix version. The release keeps the stages it has.
  * @param {string[]} argv
  */
 export async function editRelease (argv) {
@@ -27,7 +26,6 @@ export async function editRelease (argv) {
     descriptionFormat: 'markdown',
     releaseNotesFile: '',
     releaseDate: '',
-    stages: '',
     released: false,
     dryRun: false
   }
@@ -43,7 +41,6 @@ export async function editRelease (argv) {
     else if (arg === '--description-format') options.descriptionFormat = next()
     else if (arg === '--release-notes-file') options.releaseNotesFile = next()
     else if (arg === '--release-date') options.releaseDate = next()
-    else if (arg === '--stages') options.stages = next()
     else if (arg === '--released') options.released = true
     else if (arg === '--dry-run') options.dryRun = true
     else throw new Error(`Error: unknown argument: ${arg}`)
@@ -51,8 +48,8 @@ export async function editRelease (argv) {
   if (!options.version) throw new Error('Error: --version is required. This command edits an existing release.')
   if (!options.project) throw new Error('Error: --project is required')
   if (options.descriptionFile && options.descriptionText) throw new Error('Error: use only one of --description-file or --description-text')
-  if (!options.name && !options.releaseDate && !options.descriptionFile && !options.descriptionText && !options.releaseNotesFile && !options.stages && !options.tickets && !options.released) {
-    throw new Error('Error: pass at least one change, such as --description-file, --release-notes-file, --stages, or --tickets')
+  if (!options.name && !options.releaseDate && !options.descriptionFile && !options.descriptionText && !options.releaseNotesFile && !options.tickets && !options.released) {
+    throw new Error('Error: pass at least one change, such as --description-file, --release-notes-file, --release-date, or --tickets')
   }
   if (options.releaseDate && !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(options.releaseDate)) {
     throw new Error(`Error: --release-date must be YYYY-MM-DD (got: '${options.releaseDate}')`)
@@ -84,7 +81,6 @@ export async function editRelease (argv) {
     console.log(`  Version: ${versionId}`)
     if (options.name) console.log(`  Name: ${options.name}`)
     if (options.releaseDate) console.log(`  Release date: ${options.releaseDate}`)
-    if (options.stages) console.log(`  Release stages: ${options.stages}`)
     if (options.tickets) console.log(`  Tickets to add: ${options.tickets}`)
     if (options.releaseNotesFile) console.log(`  Release Notes section: ${options.releaseNotesFile}`)
     if (options.released) console.log('  Mark released: true')
@@ -106,7 +102,6 @@ export async function editRelease (argv) {
     if (response?.errorMessages || response?.errors) throw new Error(`Error: ${errorText(response)}`)
     current = response
   }
-  if (options.stages) await setReleaseStages({ project: projectKey, versionId, stages: options.stages })
   if (options.tickets) await assignIssues(versionId, options.tickets, options.outputDir)
   if (options.releaseNotesFile) {
     copyFileSync(options.releaseNotesFile, join(options.outputDir, 'release-notes.md'))
@@ -129,7 +124,6 @@ export async function editRelease (argv) {
       url: releaseUrl,
       releaseReportUrl: `${releaseUrl}/tab/release-report-all-issues`,
       releaseDate: options.releaseDate || null,
-      stages: options.stages ? options.stages.split(',').map((stage) => stage.trim()) : null,
       released: options.released
     },
     tickets
@@ -147,8 +141,8 @@ function usage () {
     'Usage:',
     '  node edit-release.js --project DWTC --version 48175 \\',
     '    [--release-name "New name"] [--release-date 2026-11-24] \\',
-    '    [--description-file description.md] [--release-notes-file release-notes.md] \\',
-    '    [--stages "Planned,Ext-Test,Released"] [--tickets "DWTC-259"] [--released] [--dry-run]'
+    '    [--description-file mcp/.in/jira-releases/<id>/description.txt] [--release-notes-file mcp/.in/jira-releases/<id>/release-notes.md] \\',
+    '    [--tickets "DWTC-259"] [--released] [--dry-run]'
   ].join('\n'))
 }
 

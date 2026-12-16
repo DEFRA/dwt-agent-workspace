@@ -1,5 +1,11 @@
-# Local output. The MCP server writes fetches here. Shareable generated files go in .tmp/generated/.
-.tmp/
+# Agent scratch and shareable generated files.
+/.tmp/
+
+# Local MCP drafts, fetches, and Compose cache.
+mcp/.in/
+mcp/.out/
+mcp/.dockercache/
+mcp/.tmp/
 
 # Installed from mcp/package.json when node runs in Docker.
 mcp/node_modules/
@@ -7,7 +13,7 @@ mcp/node_modules/
 # Repositories cloned from GitHub.
 repos/
 
-# Local secrets in any directory. Copy .env.example to .env. .env.example and env.sh.template stay tracked.
+# Local secrets in any directory. Copy mcp/.env.example to mcp/.env. mcp/.env.example and env.sh.template stay tracked.
 **/.env
 **/.env.sh
 **/env.sh
@@ -22,7 +28,5 @@ CLAUDE.md
 .claude/*
 !.claude/settings.json
 .cursor/*
-!.cursor/hooks.json
-!.cursor/hooks/
 !.cursor/permissions.json
 !.cursor/mcp.json

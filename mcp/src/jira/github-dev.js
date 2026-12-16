@@ -3,10 +3,10 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { jira } from '../../lib/atlassian.js'
 import { jiraBaseUrl, requireAtlassianEnv } from '../../lib/env.js'
-import { jiraTicketDir, rejectOutputArg } from '../../lib/tmp.js'
+import { fetchReceipt, jiraTicketDir, rejectOutputArg } from '../../lib/tmp.js'
 
 /**
- * Write GitHub development data linked from a Jira issue into `.tmp/jira-tickets/<KEY>/`.
+ * Write GitHub development data linked from a Jira issue into `mcp/.out/jira-tickets/<KEY>/`.
  * @param {string} ticket
  */
 export async function githubDev (ticket) {
@@ -54,14 +54,18 @@ export async function githubDev (ticket) {
   ]
   if (buildList.length > 20) lines.push(`(showing first 20 of ${buildList.length} — see github.json for full list)`)
   const text = lines.join('\n') + '\n'
-  writeFileSync(join(outputDir, 'github.txt'), text)
-  process.stdout.write(text)
+  const textPath = join(outputDir, 'github.txt')
+  const jsonPath = join(outputDir, 'github.json')
+  writeFileSync(textPath, text)
+  return [textPath, jsonPath]
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   Promise.resolve((async (argv) => {
   rejectOutputArg(argv[1] || '')
-  await githubDev(argv[0] || '')
+  const ticket = argv[0] || ''
+  const saved = await githubDev(ticket)
+  console.log(fetchReceipt('GitHub development', jiraTicketDir(ticket), saved))
 })(process.argv.slice(2))).catch((error) => {
     console.error(error instanceof Error ? error.message : String(error))
     process.exit(1)

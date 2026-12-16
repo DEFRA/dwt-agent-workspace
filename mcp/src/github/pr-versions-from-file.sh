@@ -8,15 +8,15 @@ root=$(cd "$script_dir/../../.." && pwd)
 input=${1:-}
 
 if [[ -z "$input" || ! -f "$input" || -n "${2:-}" ]]; then
-  echo 'Usage: bash pr-versions-from-file.sh .tmp/jira-tickets/<KEY>/github.txt' >&2
+  echo 'Usage: bash pr-versions-from-file.sh mcp/.out/jira-tickets/<KEY>/github.txt' >&2
   exit 1
 fi
 
 input=$(cd "$(dirname "$input")" && pwd)/$(basename "$input")
 case "$input" in
-  "$root"/.tmp/jira-tickets/*/github.txt) ;;
+  "$root"/mcp/.out/jira-tickets/*/github.txt) ;;
   *)
-    echo 'Error: pass .tmp/jira-tickets/<KEY>/github.txt. Service versions are saved in that ticket folder.' >&2
+    echo 'Error: pass mcp/.out/jira-tickets/<KEY>/github.txt. Service versions are saved in that ticket folder.' >&2
     exit 1
     ;;
 esac
@@ -76,6 +76,6 @@ fetched=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
   printf '%s' "$texts"
 } > "$output_dir/service-versions.txt"
 printf '%s' "$json" > "$output_dir/service-versions.json"
-echo "$summary"
+echo "Fetched service versions into ${output_dir}"
 echo "Saved: $output_dir/service-versions.txt"
 echo "Saved: $output_dir/service-versions.json"

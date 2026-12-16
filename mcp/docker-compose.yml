@@ -1,19 +1,21 @@
 name: dwt-mcp
 
+# mcp/bin/up sets DWT_WORKSPACE, DWT_UID, DWT_GID, and DWT_DOCKER_GID.
+# The defaults only let mcp/bin/down read this file without them.
 services:
   dwt-mcp:
     build: .
     image: dwt-mcp
     container_name: dwt-mcp
+    user: "${DWT_UID:-1000}:${DWT_GID:-1000}"
+    group_add:
+      - "${DWT_DOCKER_GID:-0}"
     entrypoint: ["sleep", "infinity"]
-    working_dir: /workspace
+    working_dir: ${DWT_WORKSPACE:-/workspace}
     volumes:
-      - .:/workspace/mcp
-      - ../.env:/workspace/.env:ro
-      - ../.tmp:/workspace/.tmp
-      - ../repos:/workspace/repos:ro
+      - ..:${DWT_WORKSPACE:-/workspace}
       - /var/run/docker.sock:/var/run/docker.sock
-      - ${GH_CONFIG:-dwt-mcp-gh}:/root/.config/gh
+      - dwt-mcp-gh:/home/dwt/.config/gh
 
 volumes:
   dwt-mcp-gh:

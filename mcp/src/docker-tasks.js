@@ -1,8 +1,11 @@
 import { spawn } from 'node:child_process'
-import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { existsSync, mkdirSync, realpathSync } from 'node:fs'
 import { join, relative, isAbsolute } from 'node:path'
+import { workspaceRoot } from '../lib/env.js'
+import { dockerCacheRoot } from '../lib/tmp.js'
 
-const reposRoot = '/workspace/repos'
+const reposRoot = join(workspaceRoot(), 'repos')
+const composeCache = dockerCacheRoot()
 const outputLimit = 80_000
 const upTimeoutMs = 30 * 60 * 1000
 
@@ -74,23 +77,21 @@ export async function dockerTestStart (args) {
   const repoDir = repoPath(repo)
   if (!existsSync(join(repoDir, 'Dockerfile'))) throw new Error(`Error: ${repo} has no Dockerfile`)
   if (!existsSync(join(repoDir, 'entrypoint.sh'))) throw new Error(`Error: ${repo} has no entrypoint.sh`)
-  const hostRepos = await hostReposPath()
-  const hostDir = join(hostRepos, repo)
   const commands = []
-  const built = await runTracked(commands, sibling(hostRepos, hostDir, ['build', '-q', '.']), upTimeoutMs, true)
+  const built = await runTracked(commands, repoDir, ['docker', 'build', '-q', '.'], upTimeoutMs, true)
   const image = built.trim().split('\n').pop()
   if (!image) throw new Error(shown(commands, `Error: docker build did not print an image id for ${repo}`))
-  const workdir = await imageWorkdir(commands, hostRepos, hostDir, image)
-  const output = await runTracked(commands, sibling(hostRepos, hostDir, [
-    'run', '-d',
+  const workdir = await imageWorkdir(commands, repoDir, image)
+  const output = await runTracked(commands, repoDir, [
+    'docker', 'run', '-d',
     '--name', name,
     '--network', 'host',
-    ...envMounts(repoDir, hostDir, workdir),
+    ...envMounts(repoDir, workdir),
     '--entrypoint', 'sh',
     image,
     '-c',
     entryCommand
-  ]), upTimeoutMs)
+  ], upTimeoutMs)
   return shown(commands, output)
 }
 
@@ -130,20 +131,18 @@ export async function dockerGridStart (args) {
   const network = gridNetwork(args.network)
   const repoDir = repoPath(gridRepo)
   if (!existsSync(join(repoDir, gridFile))) throw new Error(`Error: ${gridRepo} has no ${gridFile}`)
-  const hostRepos = await hostReposPath()
-  const hostDir = join(hostRepos, gridRepo)
-  if (await gridRunning(hostRepos, hostDir)) {
+  if (await gridRunning(repoDir)) {
     throw new Error(`Error: ${gridService} is already running. Stop it before starting again.`)
   }
   const commands = []
-  await runTracked(commands, gridArgs(hostRepos, hostDir, ['up', '-d', '--wait', gridService]), upTimeoutMs)
+  await runTracked(commands, repoDir, gridArgs(['up', '-d', '--wait', gridService]), upTimeoutMs)
   if (!network) return shown(commands, '')
-  const container = await gridContainer(hostRepos, hostDir)
+  const container = await gridContainer(repoDir)
   if (!container) throw new Error(shown(commands, `Error: ${gridService} did not start`))
   try {
-    await runTracked(commands, sibling(hostRepos, hostDir, ['network', 'connect', network, container]), 120_000)
+    await runTracked(commands, repoDir, ['docker', 'network', 'connect', network, container], 120_000)
   } catch (error) {
-    await run(gridArgs(hostRepos, hostDir, ['rm', '-sf', gridService]), upTimeoutMs).catch(() => {})
+    await run(gridArgs(['rm', '-sf', gridService]), upTimeoutMs, repoDir).catch(() => {})
     throw error
   }
   return shown(commands, '')
@@ -172,14 +171,13 @@ export function dockerGridLogs () {
 
 /**
  * @param {string[][]} commands
- * @param {string} hostRepos
- * @param {string} hostDir
+ * @param {string} repoDir
  * @param {string} image
  */
-async function imageWorkdir (commands, hostRepos, hostDir, image) {
-  const raw = await runTracked(commands, sibling(hostRepos, hostDir, [
-    'image', 'inspect', '--format', '{{.Config.WorkingDir}}', image
-  ]), 120_000, true)
+async function imageWorkdir (commands, repoDir, image) {
+  const raw = await runTracked(commands, repoDir, [
+    'docker', 'image', 'inspect', '--format', '{{.Config.WorkingDir}}', image
+  ], 120_000, true)
   const workdir = raw.trim().split('\n').pop()
   if (!workdir || !workdir.startsWith('/')) return '/'
   return workdir
@@ -187,15 +185,15 @@ async function imageWorkdir (commands, hostRepos, hostDir, image) {
 
 /**
  * Mount .env and env.sh into the image working directory when each file exists.
+ * The daemon sees the same path this process sees.
  * @param {string} repoDir
- * @param {string} hostDir
  * @param {string} workdir
  */
-function envMounts (repoDir, hostDir, workdir) {
+function envMounts (repoDir, workdir) {
   const mounts = []
   for (const name of ['.env', 'env.sh']) {
     if (!existsSync(join(repoDir, name))) continue
-    mounts.push('-v', `${join(hostDir, name)}:${join(workdir, name)}:ro`)
+    mounts.push('-v', `${join(repoDir, name)}:${join(workdir, name)}:ro`)
   }
   return mounts
 }
@@ -204,9 +202,9 @@ function envMounts (repoDir, hostDir, workdir) {
  * @param {string} repo
  * @param {string[]} dockerArgs
  */
-async function runTest (repo, dockerArgs) {
-  const hostRepos = await hostReposPath()
-  return runShown(sibling(hostRepos, join(hostRepos, repo), dockerArgs), 120_000)
+function runTest (repo, dockerArgs) {
+  const repoDir = repoPath(repo)
+  return runShown(['docker', ...dockerArgs], 120_000, repoDir)
 }
 
 /**
@@ -218,13 +216,8 @@ async function runService (args, composeTask, timeoutMs) {
   const repo = repoName(args.repo)
   const repoDir = repoPath(repo)
   const fileArgs = composeFileArgs(repoDir, repo, args.file, args.overrides)
-  const hostRepos = await hostReposPath()
-  const argv = sibling(hostRepos, join(hostRepos, repo), [
-    'compose',
-    ...fileArgs,
-    ...composeTask
-  ])
-  return runShown(argv, timeoutMs)
+  const argv = ['docker', 'compose', ...fileArgs, ...composeTask]
+  return runShown(argv, timeoutMs, repoDir)
 }
 
 /**
@@ -246,37 +239,32 @@ function gridNetwork (value) {
 }
 
 /**
- * @param {string} hostRepos
- * @param {string} hostDir
  * @param {string[]} composeTask
  */
-function gridArgs (hostRepos, hostDir, composeTask) {
-  return sibling(hostRepos, hostDir, ['compose', '-f', gridFile, ...composeTask])
+function gridArgs (composeTask) {
+  return ['docker', 'compose', '-f', gridFile, ...composeTask]
 }
 
 /**
  * @param {string[]} composeTask
  */
-async function gridShown (composeTask) {
-  const hostRepos = await hostReposPath()
-  return runShown(gridArgs(hostRepos, join(hostRepos, gridRepo), composeTask), 120_000)
+function gridShown (composeTask) {
+  return runShown(gridArgs(composeTask), 120_000, repoPath(gridRepo))
 }
 
 /**
- * @param {string} hostRepos
- * @param {string} hostDir
+ * @param {string} repoDir
  */
-async function gridRunning (hostRepos, hostDir) {
-  const output = await run(gridArgs(hostRepos, hostDir, ['ps', '-q', gridService]), 120_000, true)
+async function gridRunning (repoDir) {
+  const output = await run(gridArgs(['ps', '-q', gridService]), 120_000, repoDir, true)
   return output.trim() !== ''
 }
 
 /**
- * @param {string} hostRepos
- * @param {string} hostDir
+ * @param {string} repoDir
  */
-async function gridContainer (hostRepos, hostDir) {
-  const output = await run(gridArgs(hostRepos, hostDir, ['ps', '-q', gridService]), 120_000, true)
+async function gridContainer (repoDir) {
+  const output = await run(gridArgs(['ps', '-q', gridService]), 120_000, repoDir, true)
   return output.trim().split('\n').pop() ?? ''
 }
 
@@ -285,54 +273,11 @@ async function gridContainer (hostRepos, hostDir) {
  */
 async function containerExists (name) {
   try {
-    await run(['docker', 'inspect', '--format', '{{.Id}}', name], 30_000, true)
+    await run(['docker', 'inspect', '--format', '{{.Id}}', name], 30_000, workspaceRoot(), true)
     return true
   } catch {
     return false
   }
-}
-
-/**
- * @param {string} hostRepos
- * @param {string} hostDir
- * @param {string[]} composeArgs
- */
-function sibling (hostRepos, hostDir, composeArgs) {
-  const home = hostHome(hostRepos)
-  return [
-    'docker', 'run', '--rm',
-    '-e', `HOME=${home}`,
-    '-v', '/var/run/docker.sock:/var/run/docker.sock',
-    '-v', `${home}:${home}`,
-    '-w', hostDir,
-    '--entrypoint', 'docker',
-    'dwt-mcp',
-    ...composeArgs
-  ]
-}
-
-/**
- * @param {string} hostRepos
- */
-function hostHome (hostRepos) {
-  const match = hostRepos.match(/^(\/home\/[^/]+|\/Users\/[^/]+)/)
-  if (!match) throw new Error('Error: the repository path is not under a host home directory')
-  return match[1]
-}
-
-/**
- * @returns {Promise<string>}
- */
-async function hostReposPath () {
-  const id = readFileSync('/etc/hostname', 'utf8').trim()
-  const raw = await run(['docker', 'inspect', '--format', '{{json .Mounts}}', id], 30_000, true)
-  /** @type {{ Destination?: string, Source?: string }[]} */
-  const mounts = JSON.parse(raw.trim())
-  const mount = mounts.find((item) => item.Destination === reposRoot)
-  if (!mount?.Source || !mount.Source.startsWith('/')) {
-    throw new Error('Error: /workspace/repos is not mounted from an absolute host path')
-  }
-  return mount.Source.replace(/\/$/, '')
 }
 
 /**
@@ -442,12 +387,24 @@ function repoPath (repo) {
 }
 
 /**
+ * Compose cache is under mcp/.dockercache so the daemon can mount a GitHub-included checkout
+ * at a path it can see. The tools do not read or write that folder.
+ * PWD is the repository, because some Compose files mount ${PWD}.
+ * @param {string} cwd
+ */
+function dockerEnv (cwd) {
+  mkdirSync(composeCache, { recursive: true })
+  return { ...process.env, XDG_CACHE_HOME: composeCache, PWD: cwd }
+}
+
+/**
  * @param {string[]} argv
  * @param {number} timeoutMs
+ * @param {string} cwd
  * @returns {Promise<string>}
  */
-function runShown (argv, timeoutMs) {
-  return run(argv, timeoutMs).then(
+function runShown (argv, timeoutMs, cwd) {
+  return run(argv, timeoutMs, cwd).then(
     (output) => shown([argv], output),
     (error) => Promise.reject(new Error(shown([argv], error instanceof Error ? error.message : String(error))))
   )
@@ -455,14 +412,15 @@ function runShown (argv, timeoutMs) {
 
 /**
  * @param {string[][]} commands
+ * @param {string} cwd
  * @param {string[]} argv
  * @param {number} timeoutMs
  * @param {boolean} [stdoutOnly]
  * @returns {Promise<string>}
  */
-function runTracked (commands, argv, timeoutMs, stdoutOnly = false) {
+function runTracked (commands, cwd, argv, timeoutMs, stdoutOnly = false) {
   commands.push(argv)
-  return run(argv, timeoutMs, stdoutOnly).catch((error) => {
+  return run(argv, timeoutMs, cwd, stdoutOnly).catch((error) => {
     const text = error instanceof Error ? error.message : String(error)
     throw new Error(shown(commands, text))
   })
@@ -488,12 +446,16 @@ function shellArg (arg) {
 /**
  * @param {string[]} argv
  * @param {number} timeoutMs
+ * @param {string} cwd
+ * @param {boolean} [stdoutOnly]
  * @returns {Promise<string>}
  */
-function run (argv, timeoutMs, stdoutOnly = false) {
+function run (argv, timeoutMs, cwd, stdoutOnly = false) {
   return new Promise((resolvePromise, reject) => {
     const child = spawn(argv[0], argv.slice(1), {
       shell: false,
+      cwd,
+      env: dockerEnv(cwd),
       stdio: ['ignore', 'pipe', 'pipe']
     })
     let stdout = ''
