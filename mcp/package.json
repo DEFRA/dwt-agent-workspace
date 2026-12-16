@@ -1,0 +1,12 @@
+{
+  "name": "dwt-mcp",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": "22.23.4"
+  },
+  "scripts": {
+    "start": "node src/server.js"
+  }
+}

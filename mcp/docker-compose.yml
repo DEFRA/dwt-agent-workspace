@@ -1,0 +1,16 @@
+name: dwt-mcp
+
+services:
+  dwt-mcp:
+    build: .
+    image: dwt-mcp
+    working_dir: /workspace
+    volumes:
+      - .:/workspace/mcp
+      - ../.env:/workspace/.env:ro
+      - ../.tmp:/workspace/.tmp
+      - ${GH_CONFIG:-dwt-mcp-gh}:/root/.config/gh
+
+volumes:
+  dwt-mcp-gh:
+    name: dwt-mcp-gh

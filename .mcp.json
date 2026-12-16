@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "dwt": {
+      "type": "stdio",
+      "command": "docker",
+      "args": [
+        "compose",
+        "-f", "${CLAUDE_PROJECT_DIR:-.}/mcp/docker-compose.yml",
+        "run", "--rm", "-i", "-T",
+        "dwt-mcp",
+        "node", "mcp/src/server.js", "stdio"
+      ]
+    }
+  }
+}
