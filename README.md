@@ -15,7 +15,7 @@ Add an agent to this list after it has been used with this workspace.
 ## What you need
 
 - Git, and an SSH key that can clone repositories in the DEFRA GitHub organisation.
-- Docker, with Docker Compose. The MCP client starts the Jira, Confluence, and GitHub server with `docker compose`. Without that command, the server does not start.
+- Docker, with Docker Compose. You start the Jira, Confluence, GitHub, service-auth, and Docker server with `mcp/bin/up`. Without that, the server does not start.
 - Node.js 22.23.4 or any newer Node 22. Skill scripts that still run on the host use that Node line. When `node` is missing, `AGENTS.local.md` on that machine says how to run them.
 - An Atlassian account on https://eaflood.atlassian.net, and an API token that covers Jira and Confluence.
 
@@ -52,17 +52,17 @@ cp .env.example .env
 
 Create the token with "Create API token", not a scoped token, so it covers Jira and Confluence.
 
-`AGENTS.md` tells an agent to leave `.env`, `.env.sh`, and `env.sh` unread. `.claude/settings.json` and `.grok/config.toml` deny the reads, edits, and shell commands that name those files, for Claude, the Grok terminal UI, and Grok Build. Grok Build applies the `.grok/config.toml` rules through `.cursor/hooks.json`. Those rules block those named forms. They do not block every way of opening a file. `.gitignore` keeps `.env`, `.env.sh`, and `env.sh` out of Git at any directory depth. `.env.example` stays in Git.
+`AGENTS.md` tells an agent to leave `.env`, `.env.sh`, `env.sh`, and `env` unread. `.claude/settings.json` denies those names and the Official-Sensitive paths listed in `.cursorignore`. `.claude/settings.json` and `.grok/config.toml` deny the reads, edits, and shell commands that name the secret files, for Claude, the Grok terminal UI, and Grok Build. Grok Build applies the `.grok/config.toml` rules through `.cursor/hooks.json`. Those rules block those named forms. They do not block every way of opening a file. `.gitignore` keeps `.env`, `.env.sh`, and `env.sh` out of Git at any directory depth. `.env.example` stays in Git.
 
 ### The server, then GitHub, then the team repositories
 
-Docker Compose has to be installed. Check with `docker compose version`. The server does not start without it.
+Docker Compose has to be installed. Check with `docker compose version`. Start the container with [mcp/bin/up](mcp/bin/up). Stop it with [mcp/bin/down](mcp/bin/down). The container is named `dwt-mcp`.
 
-Grok Build reads [.cursor/mcp.json](.cursor/mcp.json). Open Customize and enable the `dwt` server. The file is present in a clone. Enabling it is the step that connects it.
+Grok Build reads [.cursor/mcp.json](.cursor/mcp.json). Open Customize and enable the `dwt` server. The file is present in a clone. Enabling it connects to the container you started.
 
 Claude Code reads [.mcp.json](.mcp.json). Open the project and approve the `dwt` server when Claude Code asks. A server you skipped is turned on from `/mcp`.
 
-Both files run the same `docker compose` command. The process speaks stdio and does not listen on a port. [mcp/README.md](mcp/README.md) says how the GitHub login is stored: the server's own volume, or your `~/.config/gh`.
+Both files run [mcp/bin/dwt-mcp](mcp/bin/dwt-mcp). That script only connects. The container has to be running already. The process speaks stdio and does not listen on a port. [mcp/README.md](mcp/README.md) says how the GitHub login is stored: the server's own volume, or your `~/.config/gh`.
 
 Ask the agent to call `github_sign_in`. It shows you a device code. You finish that step in a browser. There is no GitHub token in `.env`.
 
@@ -88,7 +88,7 @@ flowchart TB
 | --- | --- |
 | `AGENTS.md` | Instructions that apply across tasks. |
 | `.agents/skills/` | The skills. Each skill is a folder with a `SKILL.md`. The name is lowercase words joined by hyphens and starts with `use` or `seed`. [AGENTS.md](AGENTS.md) says how a skill is written. |
-| `mcp/` | The Jira, Confluence, and GitHub server. The MCP client starts it. |
+| `mcp/` | The Jira, Confluence, GitHub, service-auth, and Docker server. You start it with `mcp/bin/up`. [use-mcp](.agents/skills/use-mcp/SKILL.md) says what each tool does. |
 | `.env` | Your Atlassian email and token. Gitignored. |
 | `.tmp/` | Fetches and drafts. Gitignored. |
 | `repos/` | Cloned DEFRA team repositories. Gitignored. |

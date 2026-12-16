@@ -1,14 +1,8 @@
 {
   "mcpServers": {
     "dwt": {
-      "command": "docker",
-      "args": [
-        "compose",
-        "-f", "${workspaceFolder}/mcp/docker-compose.yml",
-        "run", "--rm", "-i", "-T",
-        "dwt-mcp",
-        "node", "mcp/src/server.js", "stdio"
-      ]
+      "command": "${workspaceFolder}/mcp/bin/dwt-mcp",
+      "args": []
     }
   }
 }

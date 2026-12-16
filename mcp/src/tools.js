@@ -2,6 +2,21 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {
+  dockerServiceLogs,
+  dockerServicePull,
+  dockerServiceStart,
+  dockerServiceStatus,
+  dockerServiceStop,
+  dockerGridLogs,
+  dockerGridStart,
+  dockerGridStatus,
+  dockerGridStop,
+  dockerTestLogs,
+  dockerTestStart,
+  dockerTestStatus,
+  dockerTestStop
+} from './docker-tasks.js'
 import { serviceAuth } from './service-auth.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -33,6 +48,22 @@ function tool (name, description, properties, required = []) {
 
 const stringProp = { type: 'string' }
 const boolProp = { type: 'boolean' }
+const serviceProps = {
+  repo: stringProp,
+  file: { type: 'string', enum: ['compose.yaml', 'compose.yml', 'docker-compose.yml'] },
+  overrides: { type: 'array', items: stringProp }
+}
+const serviceStartProps = {
+  ...serviceProps,
+  recreate: boolProp,
+  rebuild: boolProp
+}
+const servicePullProps = {
+  ...serviceProps,
+  services: { type: 'array', items: stringProp }
+}
+const testProps = { repo: stringProp }
+const gridProps = { network: stringProp }
 
 export const tools = [
   tool('jira_get_ticket', 'Fetch one Jira ticket into .tmp/jira-tickets/<KEY>/.', { ticket: stringProp }, ['ticket']),
@@ -99,7 +130,20 @@ export const tools = [
   }, ['githubFile']),
   tool('cdp_generate_service_auth', 'Generate a Basic auth password and the base64 ACCESS_CRED value for one caller. The service argument is the username the caller sends. Returns Password and Base64Credential. Does not write a file. Show the values to the user. Do not write them to git, Jira, a release note, or .tmp. Does not generate a WASTE_CLIENT_AUTH pre-shared key.', {
     service: stringProp
-  }, ['service'])
+  }, ['service']),
+  tool('docker_service_start', 'Start Compose files under repos/ with docker compose up -d --wait. file is the base file. overrides is an optional list of extra -f files, in order. recreate adds --force-recreate. rebuild adds --build. Set both to build images and recreate containers. Omit both to reuse containers whose configuration has not changed. Returns when every container is running, and when every container that has a healthcheck is healthy. A failed healthcheck fails the tool. The reply starts with the docker command that ran.', serviceStartProps, ['repo', 'file']),
+  tool('docker_service_pull', 'Pull images for Compose files under repos/ with docker compose pull. file is the base file. overrides is an optional list of extra -f files, in order, the same list used to start. services is an optional list of Compose service names. Each name pulls that service image. Omit services to pull every image in the merged files. The reply starts with the docker command that ran.', servicePullProps, ['repo', 'file']),
+  tool('docker_service_stop', 'Stop one Compose project under repos/ with docker compose down. Pass the same file and overrides used to start it. The reply starts with the docker command that ran.', serviceProps, ['repo', 'file']),
+  tool('docker_service_status', 'Show docker compose ps for one Compose project under repos/. Pass the same file and overrides used to start it. The reply starts with the docker command that ran.', serviceProps, ['repo', 'file']),
+  tool('docker_service_logs', 'Show the last 200 log lines for one Compose project under repos/. Does not follow. Pass the same file and overrides used to start it. The reply starts with the docker command that ran.', serviceProps, ['repo', 'file']),
+  tool('docker_test_start', 'Build the repository Dockerfile and start that image with docker run -d. The image working directory is unchanged. .env and env.sh are mounted read-only into that directory when they exist. The entrypoint is sh -c, which sources those files and then runs ./entrypoint.sh. Returns when the container has started. Refuses when dwt-test-<repo> already exists. The reply starts with the docker command that ran. Do not print env.sh or .env.', testProps, ['repo']),
+  tool('docker_test_stop', 'Stop and remove the dwt-test-<repo> container with docker rm -f. The reply starts with the docker command that ran.', testProps, ['repo']),
+  tool('docker_test_status', 'Show docker ps for the dwt-test-<repo> container, including a finished run. The reply starts with the docker command that ran.', testProps, ['repo']),
+  tool('docker_test_logs', 'Show the last 200 log lines for the dwt-test-<repo> container. Does not follow. A finished run keeps its logs until stop. The reply starts with the docker command that ran.', testProps, ['repo']),
+  tool('docker_grid_start', 'Start selenium-chrome from digital-waste-tracking-fe-uat/compose.yml with docker compose up -d --wait. Returns when that container is running, and healthy when it has a healthcheck. When network is set, connect the container to that Docker network. When network is omitted, leave it on the Compose network. Refuses when selenium-chrome is already running. The reply starts with the docker command that ran.', gridProps, []),
+  tool('docker_grid_stop', 'Stop and remove the selenium-chrome service with docker compose rm -sf. The reply starts with the docker command that ran.', {}, []),
+  tool('docker_grid_status', 'Show docker compose ps -a for selenium-chrome, including a stopped container. The reply starts with the docker command that ran.', {}, []),
+  tool('docker_grid_logs', 'Show the last 200 log lines for selenium-chrome. Does not follow. The reply starts with the docker command that ran.', {}, [])
 ]
 
 /**
@@ -138,6 +182,19 @@ export async function callTool (name, args) {
     return bash('github/pr-versions-from-file.sh', [githubTxt(args.githubFile)])
   }
   if (name === 'cdp_generate_service_auth') return formatServiceAuth(args.service)
+  if (name === 'docker_service_start') return dockerServiceStart(args)
+  if (name === 'docker_service_pull') return dockerServicePull(args)
+  if (name === 'docker_service_stop') return dockerServiceStop(args)
+  if (name === 'docker_service_status') return dockerServiceStatus(args)
+  if (name === 'docker_service_logs') return dockerServiceLogs(args)
+  if (name === 'docker_test_start') return dockerTestStart(args)
+  if (name === 'docker_test_stop') return dockerTestStop(args)
+  if (name === 'docker_test_status') return dockerTestStatus(args)
+  if (name === 'docker_test_logs') return dockerTestLogs(args)
+  if (name === 'docker_grid_start') return dockerGridStart(args)
+  if (name === 'docker_grid_stop') return dockerGridStop()
+  if (name === 'docker_grid_status') return dockerGridStatus()
+  if (name === 'docker_grid_logs') return dockerGridLogs()
   throw new Error(`Error: unknown tool ${name}`)
 }
 

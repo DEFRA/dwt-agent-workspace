@@ -1,14 +1,22 @@
 # dwt-mcp
 
-Jira, Confluence, and GitHub tools for this workspace. This is a project, not a skill. The MCP client starts it. The process speaks stdio and does not listen on a port.
+Jira, Confluence, GitHub, service-auth, and Docker tools for this workspace. [use-mcp](../.agents/skills/use-mcp/SKILL.md) says what each tool does. This is a project, not a skill. You start the container. The process speaks stdio and does not listen on a port.
 
-The image is Node 22.23.4, `gh` 2.105.0, and `git`. There are no npm dependencies. `package.json` marks the project as ESM.
+The image is Node 22.23.4, `gh` 2.105.0, `git`, Docker CLI 29.10.2, Compose 5.8.1, and Buildx 0.39.1. It does not run a daemon. There are no npm dependencies. `package.json` marks the project as ESM.
 
 ## Client
 
-The client runs `docker compose run` with stdin open. Docker Compose has to be installed. Grok Build uses `.cursor/mcp.json` and `${workspaceFolder}`. Claude Code uses `.mcp.json` and `${CLAUDE_PROJECT_DIR:-.}`. Enable the `dwt` server in that client before the agent calls it. The root [README](../README.md) says where each client turns the server on.
+You start and stop the container. The client only connects.
 
-This folder is mounted at `/workspace/mcp`. `.env` and `.tmp/` are mounted on their own. `repos/` is not in the container. Do not pass `GH_TOKEN`, `ATLASSIAN_USER`, or `ATLASSIAN_TOKEN`. Do not mount the Docker socket or `~/.ssh`.
+| Script | What it does |
+| --- | --- |
+| [bin/up](bin/up) | `docker compose up -d --wait --build`. The container is named `dwt-mcp`. |
+| [bin/down](bin/down) | `docker compose down`. |
+| [bin/dwt-mcp](bin/dwt-mcp) | Connects to the running container and runs the stdio server. This is what Cursor and Claude Code call. It does not start the container. |
+
+Start the container before enabling the server. Docker Compose has to be installed. Grok Build uses `.cursor/mcp.json` and `${workspaceFolder}`. Claude Code uses `.mcp.json` and `${CLAUDE_PROJECT_DIR:-.}`. Enable the `dwt` server in that client before the agent calls it. The root [README](../README.md) says where each client turns the server on.
+
+This folder is mounted at `/workspace/mcp`. `.env` and `.tmp/` are mounted on their own. `repos/` is mounted read-only at `/workspace/repos`. The Docker socket is mounted so the Docker tools can start, pull, recreate, and rebuild a stack, run a test, and start the Selenium grid. Do not pass `GH_TOKEN`, `ATLASSIAN_USER`, or `ATLASSIAN_TOKEN`. Do not mount `~/.ssh`.
 
 ## GitHub login
 
@@ -32,8 +40,11 @@ Use one of those mounts, not both. Without a mount, a login ends when the contai
 
 | Path | What it holds |
 | --- | --- |
+| `bin/up`, `bin/down` | Start and stop the container |
+| `bin/dwt-mcp` | The script Cursor and Claude Code call |
 | `src/server.js` | stdio entry point |
 | `src/tools.js` | Tool names, argument checks, and process starts |
+| `src/docker-tasks.js` | Docker tool argument checks and the Docker commands |
 | `src/service-auth.js` | Basic auth password and `ACCESS_CRED` value |
 | `src/jira/` | Jira fetch and publish scripts |
 | `src/confluence/` | Confluence fetch and publish scripts |

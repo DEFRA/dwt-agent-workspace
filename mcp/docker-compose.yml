@@ -4,11 +4,15 @@ services:
   dwt-mcp:
     build: .
     image: dwt-mcp
+    container_name: dwt-mcp
+    entrypoint: ["sleep", "infinity"]
     working_dir: /workspace
     volumes:
       - .:/workspace/mcp
       - ../.env:/workspace/.env:ro
       - ../.tmp:/workspace/.tmp
+      - ../repos:/workspace/repos:ro
+      - /var/run/docker.sock:/var/run/docker.sock
       - ${GH_CONFIG:-dwt-mcp-gh}:/root/.config/gh
 
 volumes:
