@@ -76,7 +76,7 @@ A variety of non-breaking, Receipt of Waste API enhancements.
 
 `.tmp/jira-releases/new/release-notes.md`:
 
-The release note file follows the template in [jira-release-description](references/jira-release-description.md). A comment marks an optional part. Include that part only when this release has something to record there. Do not copy a comment, a placeholder, or an optional part that does not apply.
+The release note file follows the template in [jira-release-description](references/jira-release-description.md). A comment marks an optional part. Include that part only when this release has something to record there. Services and versions and Config changes are always in the note. Do not copy a comment, a placeholder, or an optional part that does not apply.
 
 ```markdown
 ## Description
@@ -91,13 +91,13 @@ Release to Production scheduled for: <day, or empty>
 
 ## Services and versions
 
-<!-- optional: one bullet for each service this release deploys -->
+<!-- Pending when the versions are not known. After the work: one bullet for each service this release deploys, or None when no service changes -->
 
 - <repo> [<current>](https://github.com/DEFRA/<repo>/releases/tag/<current>) → [<next>](https://github.com/DEFRA/<repo>/releases/tag/<next>)
 
 ## Config changes
 
-<!-- optional lines: one bullet per environment variable, or None -->
+<!-- Pending when the config is not known. After the work: one bullet per environment variable, or None -->
 
 - <service> `<VARIABLE>` <added, updated, or removed> in <environments>
 
@@ -123,11 +123,9 @@ The only dates in the note are those two scheduled-for lines. Write the day, suc
 
 `--release-date` and `Release to Production scheduled for` are the same day. Set both. `Release to ext-test scheduled for` is a separate day.
 
-The first version is what ext-test and prod are running. The second is the minted CDP version this release deploys. Link each version to `https://github.com/DEFRA/<repo>/releases/tag/<version>`. Leave a service off when this release does not change it.
+Services and versions and Config changes are written at two times. [jira-release-description](references/jira-release-description.md) says the lines. Before or during the development work, when the minted versions and the config are not known, both sections say `Pending`. Do not guess a version. Do not write `None` for config. After the development work, when the versions are minted and the config is known, replace `Pending` with the version lines and the config lines.
 
 A merge to `main` mints a new version for that repo. Each service and each test repo keeps its own versions. The version in a test-results URL is the test repo's version. It does not match the service versions, and that difference is expected.
-
-`Config changes` lists each environment variable this release adds, changes, or removes. Write `None` when there are no config changes. Link the [cdp-app-config](https://github.com/DEFRA/cdp-app-config) file on `main` for a non-secret. When that change is still an open pull request that needs to be merged, link the pull request, `https://github.com/DEFRA/cdp-app-config/pull/<number>`. Do not link a file view on the branch. For a secret added in CDP, name the variable, service, and environments, and do not write the value.
 
 `Relevant Test Reports` is one bullet per run the user supplied. Keep the URL the user gave. Do not add a type they did not give, and do not leave a placeholder in the note.
 
@@ -200,6 +198,7 @@ After the release is created, remind the user to post it in the private Slack ch
 - **The note opens with Description as short bullet sentences.** One bullet per change. Do not retell the tickets
 - **The release note goes in the Release Notes section** via `--release-notes-file`
 - **Ask for Relevant Test Reports before writing the note.** Each one is a link and a type of test. If the user has not run them or does not have them yet, write `None`
+- **Services and versions and Config changes say `Pending` before they are known.** After the development work, replace `Pending` with the lines in jira-release-description. Do not guess a version. Do not write `None` for config until that later note.
 - **`--release-date` and `Release to Production scheduled for` are the same day**
 - **A test-results version belongs to the test repo.** A merge to `main` mints a version for that repo. It does not match the service versions
 - **External comms is one section, with an optional Phase 1 (RoW) line and an optional Phase 2 (NWM) line.** Phase 1 links https://github.com/DEFRA/waste-tracking-service and records the Receipt of Waste docs. Phase 2 links https://github.com/DEFRA/digital-waste-tracking-api-site. Include a phase only when this release updates it. Write `No change` only when the user says so. When Phase 1 docs went out early, write `Already updated. Published early.`
