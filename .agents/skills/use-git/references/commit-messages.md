@@ -1,6 +1,6 @@
 # Commit messages
 
-This rule applies to `dwt-agent-workspace`. It does not apply to a directory under `repos/`. [writing-rules](../../write-skill/references/writing-rules.md) says that.
+This rule applies to `dwt-agent-workspace`. It does not apply to a directory under `repos/`. `AGENTS.md` says that.
 
 One short subject. Add one sentence in the body only when the subject cannot say why the change was made.
 

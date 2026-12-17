@@ -1,6 +1,6 @@
 # AI revision log
 
-What changed locally, in the order it happened, so a later change can be unpicked. The current configuration is the Cursor rules. `changes/todo/` is open work. `changes/done/` is finished work.
+What changed locally, in the order it happened, so a later change can be unpicked. `changes/todo/` is open work. This log is the record of a change.
 
 This workspace is the git repository `dwt-agent-workspace`. It orchestrates work across the service repositories in `repos/`. This log records local changes made in this workspace. It does not record changes other people make in the repositories.
 
@@ -979,3 +979,473 @@ Lewis Magri, 2026-12-10 11:31 UTC
 A config change that is already on `main` still links the `cdp-app-config` file, `services/<service>/<environment>/<service>.env` or `defaults.env`. A change that is still an open pull request and needs to be merged links `https://github.com/DEFRA/cdp-app-config/pull/<number>`. It does not link a file view on the branch.
 
 Covers: `./.agents/skills/create-jira-release/SKILL.md`, `./.agents/skills/create-jira-release/references/jira-release-description.md`, `./.agents/skills/edit-jira-release/SKILL.md`.
+
+## 113. Permission files cover three agents
+
+Lewis Magri, 2026-12-14 19:38 UTC
+
+`AGENTS.md` has a Permissions section. Deny rules for secret files and the agent config directories are in `./.grok/config.toml` and `./.claude/settings.json`. They deny reads and edits of `.env`, `.env.sh`, and `env.sh`, edits under `.grok/`, `.cursor/`, and `.claude/`, and shell commands that name those files or directories. `.env.example` and `env.sh.template` stay readable.
+
+Those files are enforced for Claude, the Grok terminal UI, and Grok Build. Claude reads `./.claude/settings.json`. The Grok terminal UI reads both files. Grok Build applies `./.grok/config.toml` through `./.cursor/hooks.json`. The secret-file instruction under Always still applies to every agent. Remove the Permissions section to undo this.
+
+Covers: `./AGENTS.md`.
+
+## 114. Permission files set an empty allow list and the default mode
+
+Lewis Magri, 2026-12-14 19:41 UTC
+
+`./.grok/config.toml` sets `[ui] permission_mode` to `default` and `[permission] allow` to an empty list. `./.claude/settings.json` sets `permissions.allow` to an empty list and `permissions.defaultMode` to `default`. The deny rules are unchanged. `AGENTS.md` Permissions says both files set that allow list and mode. Remove the allow list, the mode, and that sentence to undo this.
+
+Covers: `./.grok/config.toml`, `./.claude/settings.json`, `./AGENTS.md`.
+
+## 115. Permission modes name the prompt behavior
+
+Lewis Magri, 2026-12-14 19:44 UTC
+
+`./.claude/settings.json` sets `permissions.defaultMode` to `manual`. `./.grok/config.toml` sets `[ui] permission_mode` to `ask`. Both prompt before edits, shell commands, and network calls. `AGENTS.md` Permissions names those modes. Set both back to `default` to undo this.
+
+Covers: `./.claude/settings.json`, `./.grok/config.toml`, `./AGENTS.md`.
+
+## 116. Grok Build shell commands stay in the sandbox
+
+Lewis Magri, 2026-12-15 08:48 UTC
+
+`./.cursor/hooks.json` is active. Its `beforeShellExecution` hook runs `./.cursor/hooks/permissions.sh`. `./.cursor/hooks/permissions.mjs` denies that call unless the hook input has `sandbox` set to true. File reads and edits still follow the deny rules in `./.grok/config.toml`. `AGENTS.md` Permissions says a shell command is denied unless it will run in the sandbox. Remove the sandbox check in `permissions.mjs` and that sentence to allow a shell command outside the sandbox again.
+
+Covers: `./.cursor/hooks.json`, `./.cursor/hooks/permissions.mjs`, `./AGENTS.md`.
+
+## 117. Docker is the terminal allowlist
+
+Lewis Magri, 2026-12-15 18:31 UTC
+
+`./.cursor/permissions.json` sets `terminalAllowlist` to `docker` and nothing else. A command that is `docker`, or starts with `docker `, is the command Cursor runs outside the sandbox, so it can reach the Docker socket.
+
+The hook from section 116 still denies a shell command unless `sandbox` is true, including that `docker` command. Empty `terminalAllowlist` to undo the allowlist.
+
+Covers: `./.cursor/permissions.json`, `./AGENTS.md`.
+
+## 118. Permission rules are a guardrail, and local credential files stay untracked
+
+Lewis Magri, 2026-12-15 19:56 UTC
+
+`.gitattributes` sets `*.sh text eol=lf`, so `permissions.sh` stays LF on a Windows checkout. Delete that file to undo it.
+
+`.gitignore` ignores `.env.sh` and `env.sh`, and ignores everything under `.claude/` and `.cursor/` except `.claude/settings.json`, `.cursor/hooks.json`, `.cursor/hooks/`, and `.cursor/permissions.json`. The old `.claude/settings.local.json` line is covered by `.claude/*`. Remove those patterns to track the local files again.
+
+`AGENTS.md` Permissions no longer says the files are enforced. They block the reads, edits, and shell commands named in that section, and they do not block every way of opening one of those files.
+
+The working copy of `./.cursor/hooks/permissions.mjs` does not contain the sandbox check from section 116. `AGENTS.md` now matches that file: the hook denies a read, an edit, or a shell command when it matches a rule in `./.grok/config.toml`. `./.cursor/hooks/README.md` still describes the section 116 check. Put the sandbox sentence back, and put the check back in `permissions.mjs`, to undo this wording. `./.cursor/permissions.json` still allowlists `docker`.
+
+`README.md` describes those same deny rules, and the Rulesync cleanup no longer says to delete the root `.cursor/` and `.claude/` trees. It says to delete leftover `.cursor/rules/`, `CLAUDE.md`, or `.cursorignore`, and to leave the permission files.
+
+`Delete` is not in the hook. That remains `./changes/todo/permission-hook-delete.md`. Edits under `.cursor/` were denied, so `hooks.json`, `permissions.mjs`, and the hook README were not changed.
+
+Covers: `./.gitattributes`, `./.gitignore`, `./AGENTS.md`, `./README.md`, `./changes/todo/permission-hook-delete.md`.
+
+## 119. The Grok Build hook denies Delete
+
+Lewis Magri, 2026-12-15 20:08 UTC
+
+`.cursor/hooks.json` is active again. Its `preToolUse` matcher is `Write|StrReplace|Edit|Delete`. `./.cursor/hooks/permissions.mjs` treats `Delete` as an edit and checks `file_path` or `path` against the edit rules in `./.grok/config.toml`. Remove `Delete` from the matcher and from `subject()` to undo that.
+
+`./.cursor/hooks/README.md` matches that script. It no longer says a shell command is denied unless `sandbox` is true. A read, an edit, a delete, or a shell command is denied when it matches a rule. A shell command that matches no rule is allowed, including one that runs outside the sandbox. `AGENTS.md` Permissions says a delete uses the edit rules. Put the section 116 sandbox wording back in both files only together with the check in `permissions.mjs`.
+
+The note is `./changes/done/permission-hook-delete.md`.
+
+Covers: `./.cursor/hooks.json`, `./.cursor/hooks/permissions.mjs`, `./.cursor/hooks/README.md`, `./AGENTS.md`, `./changes/done/permission-hook-delete.md`.
+
+## 120. Jira, Confluence, and GitHub go through the mcp server
+
+Lewis Magri, 2026-12-16 01:19 UTC
+
+`./mcp` is the stdio server. It is not a skill. The client starts it with `docker compose run --rm -i -T`. It does not listen on a port. Compose mounts this project at `/workspace/mcp`, `.env` read-only at `/workspace/.env`, and `.tmp/` at `/workspace/.tmp`. GitHub credentials use the `dwt-mcp-gh` volume, or `GH_CONFIG` for a host `~/.config/gh`. `repos/` is not mounted. An HTTP listener, a bearer token, and a mount of the whole workspace were tried and removed.
+
+Tool names lead with `jira_`, `confluence_`, `github_`, or `cdp_`. `use-mcp` says what each tool does, where a fetch is written, and which calls wait for a confirmed draft. `seed-repos` calls `github_get_defra_team_repos` before it clones. `cdp_generate_service_auth` returns the password and the base64 credential and does not write a file. The key map is `mcp/references/service-to-service-auth.md`.
+
+Grok Build uses `.cursor/mcp.json` and `${workspaceFolder}`. Claude Code uses `.mcp.json` and `${CLAUDE_PROJECT_DIR:-.}`. The README requires Docker Compose and says to enable the `dwt` server in that client.
+
+The skills that only called those tools are removed, along with `run-dwt-mcp`, `generate-service-auth`, `run-node-via-docker`, `write-skill`, and `.agents/skills/package.json`. On a machine with no host `node`, a skill script uses the `docker run` command in `AGENTS.local.md`. Put those skill folders back and remove `./mcp`, `.cursor/mcp.json`, and `.mcp.json` to undo this.
+
+Covers: `./mcp/`, `./.cursor/mcp.json`, `./.mcp.json`, `./.agents/skills/use-mcp/`, `./.agents/skills/seed-repos/`, `./.agents/skills/use-cdp-secrets/`, `./AGENTS.md`, `./AGENTS.local.md`, `./README.md`, `./mcp/README.md`, `./.gitignore`.
+
+## 121. Secret files and classified material stay out of Cursor and Git
+
+Lewis Magri, 2026-12-16 01:21 UTC
+
+`.cursorignore` ignores `env`, `.env`, `env.sh`, and `.env.sh` at any depth, and the Official-Sensitive paths under `repos/`. `.env.example` and `env.sh.template` stay visible. `.gitignore` ignores `.env`, `.env.sh`, and `env.sh` in any directory.
+
+`.cursor/permissions.json` tells Auto-review to block a shell command, MCP call, or fetch that would read, write, or send material marked Official-Sensitive, Internal-Sensitive, Secret, or Top Secret, and any call that would read those env filenames at any depth. Remove those ignore entries and the `autoRun` block to undo this.
+
+Covers: `./.cursorignore`, `./.cursor/permissions.json`, `./.gitignore`, `./AGENTS.md`, `./README.md`, `./changes/todo/agent-secret-ignore.md`.
+
+## 122. The revision log is the record
+
+Lewis Magri, 2026-12-16 01:24 UTC
+
+`changes/done/` is deleted. A finished todo note is deleted. A change is appended to this log. Restore `changes/done/` and the move-the-note sentence in `AGENTS.md` to undo this.
+
+Covers: `./.agents/skills/use-workspace-changes/SKILL.md`, `./AGENTS.md`, `./changes/README.md`, `./changes/todo/README.md`, `./changes/todo/agent-secret-ignore.md`.
+
+## 123. Notes leave the mcp server
+
+Lewis Magri, 2026-12-16 01:31 UTC
+
+`mcp/references/` is removed. The server does not read those files. The NWM, SPI, and WOE project names are a column on the Teams table in `README.md`. The release-note template is `use-mcp/references/jira-release-description.md`. The service-auth variable map is `use-cdp-secrets/references/service-to-service-auth.md`. Put `mcp/references/` back to undo this.
+
+Covers: `./README.md`, `./mcp/README.md`, `./.agents/skills/use-mcp/`, `./.agents/skills/use-cdp-secrets/`, `./.agents/skills/use-waste-tracking-phases/SKILL.md`.
+
+## 124. The agent starts Compose, then tests
+
+Lewis Magri, 2026-12-16 09:41 UTC
+
+`docker_compose` on the `dwt` server starts one Compose file under `repos/` with `up -d`, and runs the documented test for `digital-waste-tracking-uat`, `digital-waste-tracking-fe-uat`, and `digital-waste-tracking-perf-test`. `repos/` is mounted read-only at `/workspace/repos`. The Docker socket is mounted. The image installs the Docker CLI and the Compose plugin, not a daemon. The tool reads the host path of that mount and uses it as the Compose project directory.
+
+The test container sources that repository's `env.sh` and rewrites `localhost` to `host.docker.internal`. Remove both when `changes/todo/test-repo-dotenv.md` is done. A test stops after 15 minutes.
+
+Claude Code has the sandbox on, does not auto-allow a sandboxed shell, and denies `Bash`. Auto-review is told to refuse a shell `docker` or `docker compose`. Docker stays off the terminal allowlist.
+
+Remove `docker_compose`, the repos mount, the socket mount, and the CLI install to undo this. Turn the Claude sandbox off, remove the `Bash` deny, and remove the Auto-review docker instruction.
+
+Covers: `./mcp/`, `./.agents/skills/use-mcp/SKILL.md`, `./AGENTS.md`, `./.claude/settings.json`, `./.cursor/permissions.json`, `./changes/todo/test-repo-dotenv.md`.
+
+## 125. The dwt container stays up under one name
+
+Lewis Magri, 2026-12-16 10:06 UTC
+
+The client no longer uses `docker compose run`. That created a one-off container named `dwt-mcp-dwt-mcp-run-…`, and `docker compose up` exited because the server closes when stdin closes. `mcp/bin/dwt-mcp` runs `docker compose up -d` and then `docker compose exec` of the stdio server. The container is named `dwt-mcp` and stays up until `docker compose down`. Put the `compose run --rm -i -T` args back in `.cursor/mcp.json` and `.mcp.json`, and remove `container_name` and the `sleep infinity` entrypoint, to undo this.
+
+Covers: `./mcp/docker-compose.yml`, `./mcp/bin/dwt-mcp`, `./mcp/README.md`, `./.cursor/mcp.json`, `./.mcp.json`, `./README.md`.
+
+## 126. docker_compose replies with the command
+
+Lewis Magri, 2026-12-16 10:13 UTC
+
+`docker_compose` puts the docker command it ran at the top of the reply, including when the command fails. A test reply includes the build command and the run command. Stop prefixing the reply to undo this.
+
+Covers: `./mcp/src/docker-tasks.js`, `./mcp/src/tools.js`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 127. The client rebuilds dwt-mcp on connect
+
+Lewis Magri, 2026-12-16 10:19 UTC
+
+`mcp/bin/dwt-mcp` runs `docker compose up -d --wait --build --force-recreate` before it execs the stdio server. Each connection rebuilds the image and replaces the `dwt-mcp` container. Take `--build` and `--force-recreate` off that command to undo this.
+
+Covers: `./mcp/bin/dwt-mcp`, `./mcp/README.md`.
+
+## 128. UAT test runs source:clean:test:report
+
+Lewis Magri, 2026-12-16 10:36 UTC
+
+`docker_compose` test for `digital-waste-tracking-uat` runs `npm run source:clean:test:report`. That script sources `env.sh`, cleans the Allure directories, runs `npm test`, generates the report, and calls `report:open`. Set the command back to `npm test` to undo this.
+
+Covers: `./mcp/src/docker-tasks.js`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 129. The user starts the dwt container
+
+Lewis Magri, 2026-12-16 10:41 UTC
+
+`mcp/bin/up` builds and starts the container. `mcp/bin/down` stops it. `mcp/bin/dwt-mcp` only connects, and Cursor and Claude Code call that script. Put the `docker compose up` back into `mcp/bin/dwt-mcp` to undo this.
+
+Covers: `./mcp/bin/`, `./mcp/README.md`, `./README.md`, `./AGENTS.md`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 130. Tests use the host network
+
+Lewis Magri, 2026-12-16 11:45 UTC
+
+`docker_compose` test runs the image with `--network host`, the repository mounted at the same host path, and the image entrypoint cleared. It no longer sources `env.sh` or rewrites `localhost`. Put the bridge network, the `env.sh` mount, and the localhost rewrite back to undo this.
+
+Covers: `./mcp/src/docker-tasks.js`, `./mcp/src/tools.js`, `./.agents/skills/use-mcp/SKILL.md`, `./changes/todo/test-repo-dotenv.md`.
+
+## 131. Separate service and test tools
+
+Lewis Magri, 2026-12-16 11:58 UTC
+
+`docker_compose` is removed. Microservice tools are `docker_service_start`, `docker_service_stop`, `docker_service_status`, and `docker_service_logs`. Test tools are `docker_test_start`, `docker_test_stop`, `docker_test_status`, and `docker_test_logs`. A test container is named `dwt-test-<repo>`, starts in the background, and its process stops after 15 minutes. Put `docker_compose` back to undo this.
+
+Covers: `./mcp/src/tools.js`, `./mcp/src/docker-tasks.js`, `./.agents/skills/use-mcp/SKILL.md`, `./mcp/README.md`, `./changes/todo/test-repo-dotenv.md`.
+
+## 132. Compose files named compose.yml
+
+Lewis Magri, 2026-12-16 12:01 UTC
+
+The service tools also accept `compose.yml`. The waste movement repositories use that name. Remove `compose.yml` from the allowed file names to undo this.
+
+Covers: `./mcp/src/docker-tasks.js`, `./mcp/src/tools.js`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 133. Compose can include a file from GitHub
+
+Lewis Magri, 2026-12-16 12:08 UTC
+
+The service tools set `COMPOSE_EXPERIMENTAL_GIT_REMOTE` so a Compose file can include the shared stack from GitHub. Remove that variable to undo this.
+
+Covers: `./mcp/src/docker-tasks.js`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 134. Current Docker CLI and Compose
+
+Lewis Magri, 2026-12-16 12:16 UTC
+
+The image installs Docker CLI 29.10.2, Compose 5.8.1, and Buildx 0.39.1 from Docker's Debian repository. Compose 5 includes a GitHub file, so the service tools no longer set `COMPOSE_EXPERIMENTAL_GIT_REMOTE`. Put the static Docker CLI 27.5.1 and Compose plugin 2.32.4 back, and set that variable again, to undo this.
+
+Covers: `./mcp/Dockerfile`, `./mcp/README.md`, `./mcp/src/docker-tasks.js`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 135. Shared Compose comes from the local checkout
+
+Lewis Magri, 2026-12-16 12:22 UTC
+
+When `repos/digital-waste-tracking-uat/shared-compose/compose.yml` exists, the service tools set `SHARED_COMPOSE` to that file. A GitHub include checked out inside the helper container is not a path the daemon can mount, so a script mount becomes a directory. Remove `SHARED_COMPOSE` to undo this.
+
+Covers: `./mcp/src/docker-tasks.js`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 136. Git include stays the Compose default
+
+Lewis Magri, 2026-12-16 12:25 UTC
+
+The service tools no longer set `SHARED_COMPOSE`. Compose uses the GitHub include from the file. The checkout is stored under `.tmp/compose-cache`, mounted at the same host path, so the daemon can mount the included scripts. Set `SHARED_COMPOSE` again, and remove that cache mount, to undo this.
+
+Covers: `./mcp/src/docker-tasks.js`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 137. Service tools run Compose in the repository
+
+Lewis Magri, 2026-12-16 12:28 UTC
+
+A service tool runs `docker compose -f <file>` in that repository. The Compose cache mount is gone. Put the `.tmp/compose-cache` mount and `XDG_CACHE_HOME` back to undo this.
+
+Covers: `./mcp/src/docker-tasks.js`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 138. Compose runs with the host home directory
+
+Lewis Magri, 2026-12-16 12:32 UTC
+
+A service command runs in that repository with the host home directory mounted, so Compose uses the same cache a terminal on the host uses. Mount only `repos/` read-only, and drop `HOME`, to undo this.
+
+Covers: `./mcp/src/docker-tasks.js`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 139. Test commands run in the repository
+
+Lewis Magri, 2026-12-16 13:30 UTC
+
+`docker_test_start` is `docker build -q .` then `docker run -d` in that repository. `docker_test_stop` is `docker rm -f`, `docker_test_status` is `docker ps -a`, and `docker_test_logs` is `docker logs --tail 200`. The 15 minute `timeout` wrapper is gone. Put that wrapper back, and run the build from `/workspace/repos`, to undo this.
+
+Covers: `./mcp/src/docker-tasks.js`, `./mcp/src/tools.js`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 140. Test start runs entrypoint.sh
+
+Lewis Magri, 2026-12-16 13:48 UTC
+
+`docker_test_start` runs `./entrypoint.sh` for `digital-waste-tracking-uat`, `digital-waste-tracking-fe-uat`, and `dwt-perf-tests`. The k6 repository replaces `digital-waste-tracking-perf-test`. Put the npm commands back, and name `digital-waste-tracking-perf-test` again, to undo this.
+
+Covers: `./mcp/src/docker-tasks.js`, `./mcp/src/tools.js`, `./.agents/skills/use-mcp/SKILL.md`, `./changes/todo/test-repo-dotenv.md`, `./changes/todo/optional-test-publish.md`.
+
+## 141. Test start sources env.sh and .env
+
+Lewis Magri, 2026-12-16 14:00 UTC
+
+`docker_test_start` runs `sh -c` before `./entrypoint.sh`. The shell sources `.env` when that file exists, then `env.sh` when that file exists. A name set in both keeps the `env.sh` value. The tool does not print either file. Run `./entrypoint.sh` with no shell to undo this.
+
+Covers: `./mcp/src/docker-tasks.js`, `./mcp/src/tools.js`, `./.agents/skills/use-mcp/SKILL.md`, `./changes/todo/test-repo-dotenv.md`.
+
+## 142. Tests run the Dockerfile image
+
+Lewis Magri, 2026-12-16 14:07 UTC
+
+`docker_test_start` runs the image from that repository's Dockerfile. The working directory stays the image working directory. `.env` and `env.sh` are mounted read-only into that directory when they exist, then the shell sources them and executes `./entrypoint.sh`. Mount the repository at the host path and set the working directory there to undo this.
+
+Covers: `./mcp/src/docker-tasks.js`, `./mcp/src/tools.js`, `./.agents/skills/use-mcp/SKILL.md`, `./changes/todo/test-repo-dotenv.md`.
+
+## 143. Grid start, stop, status, and logs
+
+Lewis Magri, 2026-12-16 14:33 UTC
+
+`docker_grid_start` runs `docker compose -f compose.yml up -d selenium-chrome` in `digital-waste-tracking-fe-uat`. `network` connects that container to a Docker network. Omitting `network` leaves the container on the Compose network. `docker_grid_stop` is `docker compose rm -sf selenium-chrome`, `docker_grid_status` is `docker compose ps -a selenium-chrome`, and `docker_grid_logs` is `docker compose logs --tail 200 selenium-chrome`. Remove these four tools to undo this.
+
+Covers: `./mcp/src/docker-tasks.js`, `./mcp/src/tools.js`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 144. Service tools take Compose override files
+
+Lewis Magri, 2026-12-16 15:10 UTC
+
+`docker_service_start`, `docker_service_stop`, `docker_service_status`, and `docker_service_logs` take `overrides`, a list of Compose file names in the repository root. Each name is another `-f` after `file`, in that order. Omit `overrides` for a single file. Drop `overrides` to undo this.
+
+Covers: `./mcp/src/docker-tasks.js`, `./mcp/src/tools.js`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 145. Auto-review names the Docker tools
+
+Lewis Magri, 2026-12-16 16:59 UTC
+
+`.cursor/permissions.json` blocks a shell command that runs docker or docker compose. A stack uses the `docker_service` tools, a test uses the `docker_test` tools, and the Selenium grid uses the `docker_grid` tools. Name `docker_compose` again to undo this.
+
+Covers: `./.cursor/permissions.json`, `./AGENTS.md`.
+
+## 146. Service start waits until healthy
+
+Lewis Magri, 2026-12-16 17:04 UTC
+
+`docker_service_start` is `docker compose up -d --wait`. It returns when every container is running, and when every container that has a healthcheck is healthy. A failed healthcheck fails the tool. `docker_grid_start` uses the same `--wait` for `selenium-chrome`. `docker_service_status` stays `docker compose ps` and does not wait. Take `--wait` off both start commands to undo this.
+
+Covers: `./mcp/src/docker-tasks.js`, `./mcp/src/tools.js`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 147. Start can recreate or rebuild, and pull images
+
+Lewis Magri, 2026-12-16 17:07 UTC
+
+`docker_service_start` takes `recreate` and `rebuild`. `recreate` adds `--force-recreate`. `rebuild` adds `--build`. Set both to build images and recreate containers. Omit both to reuse containers whose configuration has not changed. `docker_service_pull` is `docker compose pull`, with the same `file` and `overrides` as start. `services` is an optional list of Compose service names. Omit `services` to pull every image in the merged files. Drop the two flags and `docker_service_pull` to undo this.
+
+Covers: `./mcp/src/docker-tasks.js`, `./mcp/src/tools.js`, `./.agents/skills/use-mcp/SKILL.md`, `./.cursor/permissions.json`.
+
+## 148. The server includes Docker and service auth
+
+Lewis Magri, 2026-12-16 17:09 UTC
+
+`./mcp` is the Jira, Confluence, GitHub, service-auth, and Docker server. `use-mcp` says what each tool does. The Docker socket is there so those tools can start, pull, recreate, and rebuild a stack, run a test, and start the Selenium grid. Call the server Jira, Confluence, and GitHub again, and limit that socket sentence to starting a stack and running a test, to undo this.
+
+Covers: `./AGENTS.md`, `./README.md`, `./mcp/README.md`.
+
+## 149. Claude denies the same paths as .cursorignore
+
+Lewis Magri, 2026-12-16 17:12 UTC
+
+`.claude/settings.json` denies reads and edits of a file named `env`, and of each Official-Sensitive path listed in `.cursorignore`. `.env.example` and `env.sh.template` stay readable. The commented path in `.cursorignore` stays allowed. Drop those deny rules to undo this.
+
+Covers: `./.claude/settings.json`, `./AGENTS.md`, `./README.md`.
+
+## 150. Claude file denies are Read rules
+
+Lewis Magri, 2026-12-16 18:04 UTC
+
+`.claude/settings.json` lists the secret filenames, the Official-Sensitive paths, and `.grok/`, `.cursor/`, and `.claude/` as `Read` denies. The paired `Edit` denies are removed. A `Read` deny also blocks `Edit` and `Write` on the same path. Put the `Edit` denies back to undo this.
+
+Covers: `./.claude/settings.json`, `./AGENTS.md`.
+
+## 151. The dwt container runs as the user who started it
+
+Lewis Magri, 2026-12-16 19:25 UTC
+
+The container runs as the uid and gid of the person who ran `mcp/bin/up`. `mcp/bin/up` also reads the Docker socket's group as a container sees it, and adds that group. The workspace is mounted at the path that clone has on this machine. `mcp/bin/dwt-mcp` connects with `docker exec`. The image no longer copies `mcp/` in. Put `user:`, the uid variables, and the whole-workspace mount back only together with the old `/workspace` mounts to undo this.
+
+This reverses the path mapping in 120.
+
+Covers: `./mcp/docker-compose.yml`, `./mcp/Dockerfile`, `./mcp/.dockerignore`, `./mcp/bin/up`, `./mcp/bin/dwt-mcp`, `./mcp/README.md`, `./README.md`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 152. The container keeps its own GitHub login
+
+Lewis Magri, 2026-12-16 19:25 UTC
+
+The GitHub login lives in the container home, `/home/dwt/.config/gh`. There is no host `gh` config mount and no `dwt-mcp-gh` volume. The login ends when the container is removed. Sign in again with `github_sign_in`. Put the volume and the `GH_CONFIG` option back to undo this.
+
+This reverses the GitHub volume in 120.
+
+Covers: `./mcp/docker-compose.yml`, `./mcp/Dockerfile`, `./mcp/README.md`, `./README.md`.
+
+## 153. mcp/.env and mcp/.tmp belong to the server
+
+Lewis Magri, 2026-12-16 19:25 UTC
+
+The Atlassian values live in `mcp/.env`, copied from `mcp/.env.example`. Fetches and drafts live under `mcp/.tmp/`. `.env.example` at the workspace root is gone. A path a tool prints is a path on this machine. Put `.env.example` back at the root, and point `mcp/lib/env.js` and `mcp/lib/tmp.js` at the workspace root, to undo this.
+
+This reverses 32 and 75.
+
+Covers: `./mcp/.env.example`, `./mcp/lib/env.js`, `./mcp/lib/tmp.js`, `./mcp/src/tools.js`, `./mcp/src/github/pr-versions-from-file.sh`, `./.agents/skills/seed-repos/`, `./AGENTS.md`, `./README.md`, `./mcp/README.md`, `./.agents/skills/use-mcp/SKILL.md`, `./.gitignore`.
+
+## 154. Release stages are fixed
+
+Lewis Magri, 2026-12-16 19:25 UTC
+
+A new release gets `Planned`, `Released to Ext-Test`, `Released`. `jira_create_release` and `jira_edit_release` no longer take `stages`. An edit leaves the stages the release already has. Put `--stages` back, and the middle stage `Ext-Test`, to undo this.
+
+This reverses 11.
+
+Covers: `./mcp/src/jira/set-release-stages.js`, `./mcp/src/jira/create-release.js`, `./mcp/src/jira/edit-release.js`, `./mcp/src/tools.js`, `./.agents/skills/use-mcp/SKILL.md`, `./README.md`.
+
+## 155. Tool schemas carry argument formats and annotations
+
+Lewis Magri, 2026-12-16 19:25 UTC
+
+Every tool argument has a description. Tools carry MCP annotations: read-only for a fetch, a status, or logs; destructive for an edit, an update, or a stop. `initialize` answers with a protocol version this server supports. `use-mcp` says argument formats are in the schema. Strip the descriptions and annotations to undo this.
+
+Covers: `./mcp/src/tools.js`, `./mcp/src/server.js`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 156. Docker tools run docker in the repository
+
+Lewis Magri, 2026-12-16 19:25 UTC
+
+A Docker tool runs `docker` in `repos/<repo>` itself. There is no helper container, no mount lookup, and no home-directory mount. Compose keeps its cache in `mcp/.tmp/compose-cache`, and `PWD` is the repository. Put the helper container and the host home mount back to undo this.
+
+This reverses 138.
+
+Covers: `./mcp/src/docker-tasks.js`, `./mcp/README.md`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 157. A connected server reloads tool source
+
+Lewis Magri, 2026-12-16 19:25 UTC
+
+`mcp/src/server.js` is a parent. It forks `mcp/src/worker.js`, which holds the tool list. When source under `mcp/src/` or `mcp/lib/` changes and no call is in flight, the parent starts a new worker and sends `notifications/tools/list_changed`. Put the tool list back in `server.js` to undo this.
+
+Covers: `./mcp/src/server.js`, `./mcp/src/worker.js`, `./mcp/README.md`.
+
+## 158. Permissions describe the files that exist
+
+Lewis Magri, 2026-12-16 19:25 UTC
+
+`AGENTS.md` and the README describe `.cursorignore`, `.cursor/permissions.json`, and `.claude/settings.json`. They no longer name `.grok/config.toml` or `.cursor/hooks.json`. The MCP section says not to run `docker` or `docker compose` from the shell. `.claude/settings.json` denies `Bash(docker *)`. `.gitignore` no longer un-ignores the hook files. Put the old Permissions wording and the hook ignore lines back, and remove the Bash deny, to undo this.
+
+Covers: `./AGENTS.md`, `./README.md`, `./.gitignore`, `./.claude/settings.json`, `./AGENTS.local.md`.
+
+## 159. The GitHub login stays in a named volume
+
+Lewis Magri, 2026-12-16 19:31 UTC
+
+The `dwt-mcp-gh` volume is mounted at `/home/dwt/.config/gh`, where `gh` writes for this container. `mcp/bin/up` creates the volume and gives it to the user the container runs as. The login survives a rebuilt image and `mcp/bin/down`. There is still no host `gh` config mount. Remove the volume mount, and the chown in `mcp/bin/up`, to undo this.
+
+This reverses the volume removal in 152.
+
+Covers: `./mcp/docker-compose.yml`, `./mcp/Dockerfile`, `./mcp/bin/up`, `./mcp/README.md`, `./README.md`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 160. A fetch reply names the folder and the files
+
+Lewis Magri, 2026-12-16 20:06 UTC
+
+A Jira, Confluence, or GitHub fetch writes a folder under `mcp/.tmp/` and replies with `Fetched <kind> into <dir>` and one `Saved:` line for each file. The fetched text stays in the files. A saved record has the same basename for the text file and the JSON file. Related tickets and the epic get that pair. A Confluence search writes `search.txt` and `search.json` in `mcp/.tmp/confluence-searches/<slug>/`. The DEFRA team list still writes `team.txt` and `repos.tsv` for `seed-repos`, and also writes `team.json` and `repos.json`. One pull-request version writes `version.txt` and `version.json` in `mcp/.tmp/pr-versions/<repo>-<number>/`. Put the old replies, the single search file, and the missing JSON files back to undo this.
+
+Covers: `./mcp/lib/tmp.js`, `./mcp/src/`, `./mcp/README.md`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 161. Fetches go in mcp/.out and Compose cache in mcp/.dockercache
+
+Lewis Magri, 2026-12-16 20:12 UTC
+
+`mcp/.tmp/` is split. Fetches, drafts, and generated files go in `mcp/.out/`. Compose keeps its cache in `mcp/.dockercache/`. Both directories are gitignored. Docker tools set `XDG_CACHE_HOME` to `mcp/.dockercache`. Put the fetches and the cache back under `mcp/.tmp/` to undo this.
+
+This replaces the `mcp/.tmp/` store in 153 and the `mcp/.tmp/compose-cache` path in 156.
+
+Covers: `./AGENTS.md`, `./README.md`, `./.gitignore`, `./mcp/`, `./.agents/skills/use-mcp/SKILL.md`, `./.agents/skills/seed-repos/`.
+
+## 162. Agent scratch lives in a root .tmp
+
+Lewis Magri, 2026-12-16 20:14 UTC
+
+The workspace root has `./.tmp/` for agent scratch. A file generated for someone to open or share goes in `./.tmp/generated/`. `mcp/.out/` keeps only what the MCP server writes. Files and folders in `mcp/.out/` that the server did not write moved into `./.tmp/`. Both `./.tmp/` and `mcp/.out/` are gitignored. Put those files back under `mcp/.out/`, and put the generated path back in `use-mcp`, to undo this.
+
+Covers: `./AGENTS.md`, `./README.md`, `./.gitignore`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 163. Drafts go in mcp/.in
+
+Lewis Magri, 2026-12-16 20:32 UTC
+
+`mcp/.in/` holds drafts a Jira or Confluence write reads: comment drafts, release description and Release Notes files, and Confluence page bodies. `mcp/.out/` holds fetches, and the working files a create or edit stores. `github_get_pull_request_service_versions` still reads `github.txt` from the ticket fetch in `mcp/.out/`. Both `mcp/.in/` and `mcp/.out/` are gitignored. Put the drafts back under `mcp/.out/` to undo this.
+
+Covers: `./AGENTS.md`, `./README.md`, `./.gitignore`, `./mcp/`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 164. mcp/.in and mcp/.out share one layout
+
+Lewis Magri, 2026-12-16 20:35 UTC
+
+`mcp/.in/` and `mcp/.out/` use the same resource folders: `jira-tickets/<KEY>/`, `jira-releases/new/` or `<id>/`, and `confluence-pages/`. A create reads `description.txt` and `release-notes.md` under `mcp/.in/jira-releases/new/`. An edit reads those files under `mcp/.in/jira-releases/<id>/`. A Confluence write reads `body.txt`. A new page uses the title slug. An update uses the page id. Folders that were not in that layout moved to `./.tmp/mcp-nonstandard/`. Put `confluence-drafts`, the free draft filenames, and those leftover folders back to undo this.
+
+Covers: `./mcp/`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 165. Stdio character limits are why mcp/.in and mcp/.out exist
+
+Lewis Magri, 2026-12-16 20:42 UTC
+
+The MCP server speaks stdio. Stdio can hit a character limit. A fetch writes the payload under `mcp/.out/` and the reply names the files. A Jira or Confluence write reads the draft from `mcp/.in/`. Remove that reason from `AGENTS.md`, `README.md`, `mcp/README.md`, and `use-mcp` to undo this.
+
+Covers: `./AGENTS.md`, `./README.md`, `./mcp/README.md`, `./.agents/skills/use-mcp/SKILL.md`.

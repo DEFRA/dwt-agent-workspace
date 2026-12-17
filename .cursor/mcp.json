@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "dwt": {
+      "command": "${workspaceFolder}/mcp/bin/dwt-mcp",
+      "args": []
+    }
+  }
+}

@@ -16,35 +16,51 @@ flowchart LR
   discover --> activate --> execute
 ```
 
-`./.agents/skills/lib` is a module directory, not a skill. `./AGENTS.md` is how every agent finds the skills. Open `./.agents/skills/` from here, including when the tool does not list that folder on its own. `./AGENTS.md` does not name each skill. A new or renamed skill is a new folder there.
+`./AGENTS.md` is how every agent finds the skills. Open `./.agents/skills/` from here, including when the tool does not list that folder on its own. `./AGENTS.md` does not name each skill. A new or renamed skill is a new folder there. `./mcp` is the Jira, Confluence, GitHub, service-auth, and Docker server. It is not a skill. `./mcp/lib` holds the Atlassian modules.
 
-Edit the shared files directly. This workspace does not use rules. Extra context for a task lives in that skill's `SKILL.md` and in `./.agents/skills/<name>/references/`. Rules could be limited to files that matched a glob. Most rules applied on every turn, so that limit is not used. An instruction that applies on every turn stays in `./AGENTS.md`.
+Edit the shared files directly. This workspace does not use rules. Extra context for a task lives in that skill's `SKILL.md` and in `./.agents/skills/<name>/references/`. Rules could be limited to files that matched a glob. Most rules applied on every turn, so that limit is not used. An instruction that applies on every turn stays in `./AGENTS.md`. A long instruction for one task is a skill. Do not add a rules file.
+
+A skill name is lowercase words joined by hyphens and starts with `use` or `seed`. `use-` plus a repository name is the skill for `repos/<name>/`. Spell the subject out. One skill owns a detail. Another skill points at it instead of repeating it. Write plain sentences. State the decision, command, mapping, link, or template. Cut a sentence that repeats this file or another skill.
+
+A skill script is Bash for a short sequence. JavaScript for these tools lives in `./mcp`, and `mcp/package.json` marks that project as ESM. Node is 22.23.4. Use Node built-ins only. Do not add a dependency. Do not write a machine's Docker command into a skill. When a skill runs a program in Docker and that program uses files in the workspace, mount `$PWD` and set the working directory to `$PWD`.
 
 This workspace does not use Rulesync, editor-specific instruction copies, generated copies, or Git hooks to carry instructions. This convention belongs to `dwt-agent-workspace`. Leave it out of the repositories under `./repos/`.
 
-Read `./AGENTS.local.md` when it exists. It holds notes that are true only on this machine. It is not committed.
+Read `./AGENTS.local.md` when it exists. It holds a missing tool, the command that replaces it, or how Docker runs on this machine. It is not committed. A skill calls the command by its name.
 
-When a change alters how this workspace, or a repository in it, is meant to work, read the `use-workspace-changes` skill. That covers an edit to `./AGENTS.md`, a skill, or a skill script. The skill says what to record in `./changes/todo/`, `./changes/done/`, and `./changes/ai-revision-log.md`.
+When a change alters how this workspace, or a repository in it, is meant to work, read the `use-workspace-changes` skill. That covers an edit to `./AGENTS.md`, a skill, or a skill script. The skill says to append `./changes/ai-revision-log.md`. When a note in `./changes/todo/` is finished, delete it. There is no `./changes/done/`.
 
 ## Where work goes
 
 Service repositories are cloned into `./repos/`. That directory is gitignored. When the work is in `./repos/<name>/`, follow that repository and read the skill `use-<name>`, when that folder exists. The secret-file rule below still applies there. Read `use-waste-tracking-phases` before editing code or docs for the waste movement services, or writing a release note.
 
-A skill that reads Jira, Confluence, or GitHub writes the result under `./.tmp/`. `./.tmp/` is gitignored. Read the files the skill wrote. The skill names the path.
+Scratch files for this workspace go in `./.tmp/`. A file generated for someone to open or share goes in `./.tmp/generated/`. Keep the filename and tell the user the path. `./.tmp/` is gitignored.
 
-A skill that writes to Jira or Confluence writes a draft under `./.tmp/` and waits for the user to confirm before it publishes. The skill owns the draft path and the publish step.
+The server speaks stdio. Stdio can hit a character limit, so a fetch is written under `./mcp/.out/` and a write to Jira or Confluence reads a draft under `./mcp/.in/`. `./mcp/.in/`, `./mcp/.out/`, and `./mcp/.dockercache/` are gitignored. Read the files the tool wrote. `use-mcp` names the paths.
+
+A write to Jira or Confluence is a draft under `./mcp/.in/` first. `use-mcp` names the folder and the file. Show that draft and wait for the user to confirm before calling the publish tool.
 
 `./changes/` in this workspace records work that spans repositories, and work for a repository that does not keep its own `./repos/<name>/changes/` folder. The `use-workspace-changes` skill owns that rule.
 
-## Jira, Confluence, and GitHub
+## MCP
 
-Jira and Confluence are on https://eaflood.atlassian.net. The GitHub organisation is DEFRA.
+Read `use-mcp` before calling a `jira_`, `confluence_`, `github_`, `cdp_`, or `docker_` tool. That skill says what each tool does. The server is `./mcp`. The user starts the container with `mcp/bin/up` and stops it with `mcp/bin/down`. The MCP client only connects. Do not start the container. When those tools are missing, tell the user to start the container and connect the server.
 
-`NWM` = `DWTC`, `SPI` = `DWTSPI`, `WOE` = `DR`. There is no default project. Ask when the project is unknown. Board URLs are in `./.agents/skills/create-jira-release/references/jira-project-names.md`.
+Do not run `docker` or `docker compose` from the shell. Use the `docker_` tools.
 
-`ATLASSIAN_USER`, `ATLASSIAN_TOKEN`, and `DWT_TEAM` live in `./.env`. Scripts load that file. The GitHub team for this workspace is Digital Waste Tracking. `DWT_TEAM` is the person's team inside Digital Waste Tracking. GitHub does not hold those teams. Scripts read it with `dwtTeam()` from `./.agents/skills/lib/env.js`. When a script says the Atlassian variables are missing, tell the user to copy `./.env.example` to `./.env` and fill in both values. `./.agents/skills/write-skill/references/atlassian-credentials.md` owns the detail.
+`ATLASSIAN_USER`, `ATLASSIAN_TOKEN`, and `DWT_TEAM` live in `./mcp/.env`. Scripts load that file. The GitHub team for this workspace is Digital Waste Tracking. `DWT_TEAM` is the person's team inside Digital Waste Tracking. GitHub does not hold those teams. Scripts read it with `dwtTeam()` from `./mcp/lib/env.js`. When a script says the Atlassian variables are missing, tell the user to copy `./mcp/.env.example` to `./mcp/.env` and fill in both values. Do not print those values. Do not write them to `mcp/.in`, `mcp/.out`, a skill, or chat. Do not ask the user to export them in a shell profile.
+
+## Permissions
+
+`.cursorignore` keeps files named `.env`, `.env.sh`, `env.sh`, and `env` out of Cursor, at any depth. `mcp/.env.example` and `env.sh.template` stay visible. It also lists files under `repos/` whose text carries an Official-Sensitive marking.
+
+`.claude/settings.json` lists those secret filenames, the Official-Sensitive paths, and `.grok/`, `.cursor/`, and `.claude/` as `Read` denies. A `Read` deny also blocks `Edit` and `Write` on the same path. It denies `Bash(docker *)`. Claude's permission mode is `manual`. The allow list is empty.
+
+`.cursor/permissions.json` tells Auto-review to block any shell command, MCP call, or fetch that would read, write, or send material marked Official-Sensitive, Internal-Sensitive, Secret, or Top Secret. It also blocks any call that would read a file named `env`, `.env`, `env.sh`, or `.env.sh` at any depth. `mcp/.env.example` and `env.sh.template` stay allowed. It also blocks a shell command that runs docker or docker compose. A stack uses the `docker_service` tools, a test uses the `docker_test` tools, and the Selenium grid uses the `docker_grid` tools.
+
+These files block the reads, edits, and shell commands named above. They do not block every way of opening one of those files. The secret-file instruction under Always still applies to every agent.
 
 ## Always
 
 - Do not run git in this workspace unless the user asks in the current request. Read the `use-git` skill before any git command.
-- **Secret files:** At the workspace root and at any depth, including under `./repos/`, exclude `./.env`, `./.env.sh`, `./env.sh`, and any file with those same names. Do not inspect or disclose their contents through shell commands or other tools. Use templates such as `./.env.example` and `./repos/<name>/env.sh.template` for configuration names. Existing scripts may load credentials internally without exposing their values.
+- **Secret files:** At the workspace root and at any depth, including under `./repos/` and `./mcp/`, exclude `./.env`, `./.env.sh`, `./env.sh`, and `./env`, and any file with those same names. Do not inspect or disclose their contents through shell commands or other tools. Use templates such as `./mcp/.env.example` and `./repos/<name>/env.sh.template` for configuration names. Existing scripts may load credentials internally without exposing their values.

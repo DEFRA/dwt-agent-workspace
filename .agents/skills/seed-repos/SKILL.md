@@ -1,23 +1,18 @@
 ---
 name: seed-repos
-description: Clones the repository list from get-defra-team-repos into repos/. Leaves a repository that is already there. Use when the user asks to seed, clone, or fill the repos folder.
+description: Clones the DEFRA team repository list into repos/ after github_get_defra_team_repos has written it. Leaves a repository that is already there. Use when the user asks to seed, clone, or fill the repos folder.
 ---
+
 # Seed repos
 
-Clone the repositories saved by [get-defra-team-repos](../get-defra-team-repos/SKILL.md) into `repos/` at the workspace root. `repos/` is gitignored. The script is `.agents/skills/seed-repos/scripts/seed-repos.sh`. The workspace root is four directories above that file.
+Call `github_get_defra_team_repos` before anything else. That tool is on the MCP server. What the tool does is in [use-mcp](../use-mcp/SKILL.md). The call is required. The script only reads the file that tool writes, and the script exits when the file is missing. When the tool is missing, stop and tell the user to connect the server. When `gh` is not signed in, follow `use-mcp` and stop until the user has signed in.
 
-A directory that already exists under that `repos/` stays as it is. Do not pull, fetch, reset, or delete it.
-
-## Steps
-
-1. Run [get-defra-team-repos](../get-defra-team-repos/SKILL.md). Read `.tmp/defra-team-repos/team.txt` and `.tmp/defra-team-repos/repos.tsv`. If that skill fails, stop.
-
-2. From the workspace root:
+Read `mcp/.out/defra-team-repos/team.txt` and `mcp/.out/defra-team-repos/repos.tsv`. Then, from the workspace root:
 
 ```bash
 bash .agents/skills/seed-repos/scripts/seed-repos.sh
 ```
 
-The script reads `.tmp/defra-team-repos/repos.tsv`. It does not call `gh`. It clones each SSH URL into `repos/<name>`. The workspace repository is skipped. `git clone` needs the user's GitHub SSH key.
+The script is `.agents/skills/seed-repos/scripts/seed-repos.sh`. The workspace root is four directories above that file. `repos/` is gitignored. The script clones each SSH URL into `repos/<name>`. The workspace repository is skipped. `git clone` needs the user's GitHub SSH key. A directory that already exists under `repos/` stays as it is. Do not pull, fetch, reset, or delete it.
 
-3. Report the cloned names and the names left in place.
+Report the cloned names and the names left in place.

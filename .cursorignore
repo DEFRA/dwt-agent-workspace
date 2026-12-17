@@ -1,0 +1,28 @@
+# Secret env files at any depth. .env.example and env.sh.template stay visible.
+.env
+.env.sh
+env.sh
+env
+
+# Files under repos/ whose text carries an Official-Sensitive marking.
+# A search for Internal-Sensitive found none. File contents were not opened.
+repos/cdp-documentation/service-standard/secure-and-private-service.md
+# repos/cdp-documentation/faq/data-protection-statement.md
+repos/digital-waste-tracking-docs/scripts/build-sadd.js
+repos/digital-waste-tracking-docs/technology/quality-assurance-view/solution-overview/solution-overview.md
+repos/digital-waste-tracking-docs/technology/quality-assurance-view/SADD/14-inventory-view/14-inventory-view.md
+repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0001-api-authentication.md
+repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0002-reporting-and-analytics.md
+repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0003-reporting-and-analytics-iteration-1.md
+repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0004-administrative-functionality.md
+repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0005-spreadsheet-submission.md
+repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0006-service-charge.md
+repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0007-gio-engagement-model.md
+repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0008-silver-gold-build-platform.md
+repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0009-regulator-data-consumption-routes.md
+repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0010-green-list-waste-diwass-integration.md
+repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0011-dedicated-fabric-capacity.md
+repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0012-software-provider-credential-management.md
+repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0013-spreadsheet-processing-service.md
+repos/digital-waste-tracking-docs/technology/data-architecture/scratchpad/dwt-receipt-record-presentation.md
+repos/digital-waste-tracking-docs/technology/data-architecture/scratchpad/data-platform-strategy-presentation.md

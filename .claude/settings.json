@@ -1,0 +1,39 @@
+{
+  "sandbox": {
+    "enabled": true,
+    "autoAllowBashIfSandboxed": false
+  },
+  "permissions": {
+    "defaultMode": "manual",
+    "allow": [],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.sh)",
+      "Read(**/env.sh)",
+      "Read(**/env)",
+      "Read(**/.grok/**)",
+      "Read(**/.cursor/**)",
+      "Read(**/.claude/**)",
+      "Bash(docker *)",
+      "Read(repos/cdp-documentation/service-standard/secure-and-private-service.md)",
+      "Read(repos/digital-waste-tracking-docs/scripts/build-sadd.js)",
+      "Read(repos/digital-waste-tracking-docs/technology/quality-assurance-view/solution-overview/solution-overview.md)",
+      "Read(repos/digital-waste-tracking-docs/technology/quality-assurance-view/SADD/14-inventory-view/14-inventory-view.md)",
+      "Read(repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0001-api-authentication.md)",
+      "Read(repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0002-reporting-and-analytics.md)",
+      "Read(repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0003-reporting-and-analytics-iteration-1.md)",
+      "Read(repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0004-administrative-functionality.md)",
+      "Read(repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0005-spreadsheet-submission.md)",
+      "Read(repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0006-service-charge.md)",
+      "Read(repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0007-gio-engagement-model.md)",
+      "Read(repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0008-silver-gold-build-platform.md)",
+      "Read(repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0009-regulator-data-consumption-routes.md)",
+      "Read(repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0010-green-list-waste-diwass-integration.md)",
+      "Read(repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0011-dedicated-fabric-capacity.md)",
+      "Read(repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0012-software-provider-credential-management.md)",
+      "Read(repos/digital-waste-tracking-docs/technology/quality-assurance-view/decision-records/assurance-adrs/0013-spreadsheet-processing-service.md)",
+      "Read(repos/digital-waste-tracking-docs/technology/data-architecture/scratchpad/dwt-receipt-record-presentation.md)",
+      "Read(repos/digital-waste-tracking-docs/technology/data-architecture/scratchpad/data-platform-strategy-presentation.md)"
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Connect to the running dwt-mcp container and run the stdio server. Does not start the container.
+set -eu
+if [ "$(docker inspect --format '{{.State.Running}}' dwt-mcp 2>/dev/null || true)" != "true" ]; then
+  echo "dwt-mcp is not running. Start it with mcp/bin/up" >&2
+  exit 1
+fi
+exec docker exec -i dwt-mcp node mcp/src/server.js

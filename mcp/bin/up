@@ -1,0 +1,26 @@
+#!/bin/sh
+# Build the dwt-mcp image and start the container as the user who runs this script.
+set -eu
+cd "$(dirname "$0")/.."
+
+# The workspace is mounted at the path it has on this machine, so a path the server prints opens here.
+DWT_WORKSPACE=$(cd .. && pwd)
+DWT_UID=$(id -u)
+DWT_GID=$(id -g)
+export DWT_WORKSPACE DWT_UID DWT_GID
+
+docker compose build
+
+# The group that owns the Docker socket, as a container sees it. The server joins that group.
+DWT_DOCKER_GID=$(docker run --rm --entrypoint stat \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  dwt-mcp -c %g /var/run/docker.sock)
+export DWT_DOCKER_GID
+
+# The GitHub login lives in this volume. Docker creates it as root, so give it to the user the container runs as.
+docker volume create dwt-mcp-gh >/dev/null
+docker run --rm --user 0:0 --entrypoint chown \
+  -v dwt-mcp-gh:/home/dwt/.config/gh \
+  dwt-mcp -R "${DWT_UID}:${DWT_GID}" /home/dwt/.config/gh
+
+exec docker compose up -d --wait

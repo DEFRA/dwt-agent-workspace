@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "dwt": {
+      "type": "stdio",
+      "command": "${CLAUDE_PROJECT_DIR:-.}/mcp/bin/dwt-mcp",
+      "args": []
+    }
+  }
+}
