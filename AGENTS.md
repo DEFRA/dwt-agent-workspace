@@ -20,7 +20,7 @@ flowchart LR
 
 Edit the shared files directly. This workspace does not use rules. Extra context for a task lives in that skill's `SKILL.md` and in `./.agents/skills/<name>/references/`. Rules could be limited to files that matched a glob. Most rules applied on every turn, so that limit is not used. An instruction that applies on every turn stays in `./AGENTS.md`. A long instruction for one task is a skill. Do not add a rules file.
 
-A skill name is lowercase words joined by hyphens and starts with `use` or `seed`. `use-` plus a repository name is the skill for `repos/<name>/`. Spell the subject out. One skill owns a detail. Another skill points at it instead of repeating it. Write plain sentences. State the decision, command, mapping, link, or template. Cut a sentence that repeats this file or another skill.
+A skill name is lowercase words joined by hyphens and starts with `use` or `seed`. `release-note` does not. It is the skill for a Jira release note. `use-` plus a repository name is the skill for `repos/<name>/`. Spell the subject out. One skill owns a detail. Another skill points at it instead of repeating it. Write plain sentences. State the decision, command, mapping, link, or template. Cut a sentence that repeats this file or another skill.
 
 A skill script is Bash for a short sequence. JavaScript for these tools lives in `./mcp`, and `mcp/package.json` marks that project as ESM. Node is 22.23.4. Use Node built-ins only. Do not add a dependency. Do not write a machine's Docker command into a skill. When a skill runs a program in Docker and that program uses files in the workspace, mount `$PWD` and set the working directory to `$PWD`.
 

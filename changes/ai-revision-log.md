@@ -1449,3 +1449,67 @@ Lewis Magri, 2026-12-16 20:42 UTC
 The MCP server speaks stdio. Stdio can hit a character limit. A fetch writes the payload under `mcp/.out/` and the reply names the files. A Jira or Confluence write reads the draft from `mcp/.in/`. Remove that reason from `AGENTS.md`, `README.md`, `mcp/README.md`, and `use-mcp` to undo this.
 
 Covers: `./AGENTS.md`, `./README.md`, `./mcp/README.md`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 166. The k6 suite has its own skill
+
+Lewis Magri, 2026-12-17 12:51 UTC
+
+`use-digital-waste-tracking-perf-test` described `repos/digital-waste-tracking-perf-test`, the JMeter suite. That skill is removed. `use-dwt-perf-tests` is the skill for `repos/dwt-perf-tests`. It has `references/cdp.md` and `references/running.md`. Pass marks stay in the k6 profile files. The 2 hour CDP stop and the shared MongoDB warning are in `cdp.md`. Put the JMeter skill folder back, and remove `use-dwt-perf-tests`, to undo this.
+
+Covers: `./.agents/skills/use-dwt-perf-tests/`, `./.agents/skills/use-digital-waste-tracking-perf-test/`, `./changes/todo/verify-repo-scoped-skills.md`.
+
+## 167. A release note fetches every ticket and takes the highest service version
+
+Lewis Magri, 2026-12-17 17:06 UTC
+
+`use-release-note` is the skill for creating or updating a Jira release note. It fetches every ticket on the release, resolves every linked pull request, and deploys the highest service version number. A later merge time does not win. `use-mcp` and `use-waste-tracking-phases` point at it. The note template stays in `use-mcp/references/jira-release-description.md`. Remove `use-release-note` and those two pointers to undo this.
+
+Covers: `./.agents/skills/use-release-note/SKILL.md`, `./.agents/skills/use-mcp/SKILL.md`, `./.agents/skills/use-waste-tracking-phases/SKILL.md`.
+
+## 168. The release note skill is named release-note
+
+Lewis Magri, 2026-12-17 17:08 UTC
+
+The skill folder is `./.agents/skills/release-note/`. Its name is `release-note`. It does not start with `use`. `AGENTS.md` says so, so the naming rule does not rename it. `use-mcp` and `use-waste-tracking-phases` point at `release-note`. Move the folder back to `use-release-note`, and take the exception out of `AGENTS.md`, to undo this.
+
+Covers: `./AGENTS.md`, `./.agents/skills/release-note/SKILL.md`, `./.agents/skills/use-mcp/SKILL.md`, `./.agents/skills/use-waste-tracking-phases/SKILL.md`.
+
+## 169. release-note covers a new release and an update
+
+Lewis Magri, 2026-12-17 17:09 UTC
+
+`release-note` now has a Create section and an Update section. A create fetches the ticket keys the user gives, writes `mcp/.in/jira-releases/new/description.txt` and `release-notes.md`, and calls `jira_create_release`. An update fetches the release first, writes `mcp/.in/jira-releases/<id>/release-notes.md`, and calls `jira_edit_release`. Both resolve every pull request and take the highest service version. Take those two sections out to undo this.
+
+Covers: `./.agents/skills/release-note/SKILL.md`, `./.agents/skills/use-mcp/SKILL.md`.
+
+## 170. A release note names its tools and goes to ext-test before production
+
+Lewis Magri, 2026-12-17 17:14 UTC
+
+`release-note` names the MCP tools it calls: `jira_get_release`, `jira_get_ticket`, `github_get_pull_request_service_versions`, `jira_create_release`, and `jira_edit_release`. A release goes to ext-test first and to production after that. The stages are `Planned`, `Released to Ext-Test`, and `Released`. The from-version for ext-test and the from-version for production can differ. Take that section out to undo this.
+
+Covers: `./.agents/skills/release-note/SKILL.md`.
+
+## 171. Ask what is running in ext-test and prod
+
+Lewis Magri, 2026-12-17 17:16 UTC
+
+`release-note` may guess the from-version from the previous release, and it asks the user what is running in ext-test and prod now. The draft uses the versions the user gives. Take that ask out, and put the stage-based from-version back, to undo this.
+
+Covers: `./.agents/skills/release-note/SKILL.md`.
+
+## 172. Report intermediary versions that are not on the release
+
+Lewis Magri, 2026-12-17 17:18 UTC
+
+`release-note` lists every service version between the running version and the version this release deploys. A version minted for a ticket that is not on this release is reported with its pull request. It can be fine, a missing ticket, or work that should not ship. Take the Versions in between section out to undo this.
+
+Covers: `./.agents/skills/release-note/SKILL.md`.
+
+## 173. A release note fetches again on every use
+
+Lewis Magri, 2026-12-17 17:19 UTC
+
+`release-note` calls `jira_get_release`, `jira_get_ticket`, and `github_get_pull_request_service_versions` at the start of every use. Files already under `mcp/.out/jira-releases/`, `mcp/.out/jira-tickets/`, and `mcp/.out/pr-versions/` are not read from an earlier run. Take the Fresh fetch section out to undo this.
+
+Covers: `./.agents/skills/release-note/SKILL.md`.

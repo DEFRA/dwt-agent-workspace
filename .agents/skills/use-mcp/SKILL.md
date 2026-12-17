@@ -50,7 +50,7 @@ Show a draft and wait for the user to confirm before `jira_add_comment`, `jira_c
 
 The project key, project name, and board for NWM, SPI, and WOE are in the Teams section of the [README](../../../README.md). There is no default project. Ask when the project is unknown.
 
-Read [jira-release-description](references/jira-release-description.md) before creating or editing a release. Read [use-waste-tracking-phases](../use-waste-tracking-phases/SKILL.md) before a release note for the waste movement services.
+Read [jira-release-description](references/jira-release-description.md) before creating or editing a release. Read [release-note](../release-note/SKILL.md) before creating or updating a release note. Read [use-waste-tracking-phases](../use-waste-tracking-phases/SKILL.md) before a release note for the waste movement services.
 
 ## Jira
 

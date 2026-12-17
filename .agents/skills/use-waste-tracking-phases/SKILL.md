@@ -13,7 +13,7 @@ Phase 1 and Phase 2 run together in `waste-movement-external-api` and `waste-mov
 
 `waste-tracking-service` is the docs repo. The receiver records the movement when waste arrives. The service behind it is `waste-movement-external-api` and `waste-movement-backend`.
 
-A release note checks [Upcoming API changes](https://defra.github.io/waste-tracking-service/preview/api-upcoming-changes/) (`docs/api-upcoming-changes.md`), other pages under `docs/`, and the OpenAPI spec `docs/apiSpecifications/ReceiptAPI.yml`. The preview site is published from `main`, so a docs change can go out before release day. [jira-release-description](../use-mcp/references/jira-release-description.md) says what to write when those docs have already been published.
+A release note checks [Upcoming API changes](https://defra.github.io/waste-tracking-service/preview/api-upcoming-changes/) (`docs/api-upcoming-changes.md`), other pages under `docs/`, and the OpenAPI spec `docs/apiSpecifications/ReceiptAPI.yml`. Gathering the service versions is [release-note](../release-note/SKILL.md). The preview site is published from `main`, so a docs change can go out before release day. [jira-release-description](../use-mcp/references/jira-release-description.md) says what to write when those docs have already been published.
 
 ## Phase 2 — National Waste Movements
 

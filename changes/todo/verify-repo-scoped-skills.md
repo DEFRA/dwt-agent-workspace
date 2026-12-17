@@ -1,6 +1,6 @@
 # Check repository skills against the clones
 
-The workspace skills `use-digital-waste-tracking-docs`, `use-digital-waste-tracking-fe-uat`, `use-digital-waste-tracking-perf-test`, and `use-digital-waste-tracking-uat` apply only while the work is in the matching directory under `repos/`. `repos/` is gitignored. Those clones can carry their own agent instructions. Nothing in this change assumes a skill frontmatter field that limits a skill to a path, and nothing in the clones was edited.
+The workspace skills `use-digital-waste-tracking-docs`, `use-digital-waste-tracking-fe-uat`, `use-dwt-perf-tests`, and `use-digital-waste-tracking-uat` apply only while the work is in the matching directory under `repos/`. `repos/` is gitignored. Those clones can carry their own agent instructions. Nothing in this change assumes a skill frontmatter field that limits a skill to a path, and nothing in the clones was edited.
 
 ## Done when
 
